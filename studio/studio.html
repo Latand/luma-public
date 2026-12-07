@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e15"><title>Luma Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23131823'/%3E%3Cpath d='M8 23Q13 23 15 14T20 21T26 24T32 14' fill='none' stroke='%239fe8d6' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+/* Same tokens and type as the trainer (app/head.html), so Studio and the trainers read as one product. */
+:root{color-scheme:dark;--bg:#0b0e15;--panel:#111722;--stage:#0e131c;--text:#e9edf5;--muted:#94a0b3;--dim:#95a3b8;--border:#ffffff10;--mint:#a1eed8;--violet:#b4a2eb;--amber:#d3b88f;--rose:#f3a1b5;--miss:#c9707a;--mono:'SFMono-Regular','JetBrains Mono',Consolas,monospace;--sans:'Manrope',Inter,'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-width:320px}
+button,input{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit;padding:0}button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.12)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}[hidden]{display:none!important}a{color:var(--mint)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--border);background:#0c1018}.brand{display:flex;gap:8px;align-items:center;font-size:19px;letter-spacing:-.6px;color:#e4ecf6}.brand svg{width:24px;height:24px;color:var(--mint)}.brand span{color:var(--muted);font-size:14px;letter-spacing:0;margin-left:2px}
+.bar .add{margin-left:auto}
+.bar .status{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1px;color:var(--muted);padding:5px 9px;border:1px solid var(--border);border-radius:6px;white-space:nowrap}.status i{width:5px;height:5px;border-radius:50%;background:var(--dim)}.status.live{color:var(--mint)}.status.live i{background:var(--mint)}.status.busy{color:var(--amber)}.status.busy i{background:var(--amber);animation:blink 1.3s infinite}
+.wrap{max-width:960px;margin:0 auto;padding:26px 24px 48px}h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:30px 0 12px;font-weight:500;display:flex;align-items:center;gap:10px}h2 .count{font:12px var(--mono);color:var(--dim);letter-spacing:0;text-transform:none}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.lead{color:var(--muted);margin:0 0 18px;font-size:14px}
+.drop{border:1px dashed #3a4760;border-radius:14px;padding:22px 20px;text-align:center;color:var(--muted);transition:.15s;display:flex;flex-direction:column;align-items:center;gap:10px}.drop.over{border-color:var(--mint);background:#a1eed808}.drop b{color:var(--text);font-weight:600;overflow-wrap:anywhere;font-size:15px}.drop small{font-size:12px;color:var(--dim)}
+.primary{height:40px;border-radius:10px;background:#c9bbed;color:#211a30;font-size:13px;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;text-decoration:none}.primary:hover{filter:brightness(1.06)}
+.secondary{height:38px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#c5cfdf;padding:0 14px;border:1px solid #ffffff1c;border-radius:10px;white-space:nowrap;background:#ffffff05;text-decoration:none}
+.row{display:flex;align-items:flex-end;gap:12px;margin-top:16px}.row label{flex:1;min-width:0;font-size:12px;color:#c9d4e2}.row input{display:block;width:100%;min-width:0;margin-top:6px;background:#141c29;border:1px solid #30394d;color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px}.row input:focus{border-color:#5b6f8f}
+.notice{padding:11px 14px;border:1px solid #cd976a40;border-radius:10px;background:#6f463526;color:#e2bd9f;margin:14px 0 0;font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.notice p{margin:0;flex:1;min-width:200px}
+.jobs,.lib{display:grid;gap:10px}.lib{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.job{display:flex;flex-direction:column;gap:10px}.job .head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.job .name{font-size:15px;font-weight:600}.job .name small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:4px 9px;border:1px solid var(--border);border-radius:6px;white-space:nowrap}.chip i{width:5px;height:5px;border-radius:50%;background:var(--dim)}.chip.running{color:var(--amber)}.chip.running i{background:var(--amber);animation:blink 1.3s infinite}.chip.done{color:var(--mint)}.chip.done i{background:var(--mint)}.chip.failed{color:var(--rose)}.chip.failed i{background:var(--rose)}
+.stage{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#cbd6e1;flex-wrap:wrap}.stage .eta{font:12px var(--mono);color:var(--muted)}.bar-track{height:5px;border-radius:5px;background:#273244;overflow:hidden}.bar-fill{height:100%;background:var(--mint);width:0;transition:width .6s ease}.bar-fill.stalled{background:var(--amber)}
+.job p{margin:0;font-size:13px;color:var(--muted)}.job .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+details{font-size:12px;color:var(--muted)}summary{cursor:pointer;padding:6px 0;color:var(--dim)}pre{font:11px/1.6 var(--mono);color:#b1bdd0;background:#080e18;border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+.song{display:flex;flex-direction:column;gap:8px;min-height:120px}.song .title{font-size:16px;font-weight:600;letter-spacing:-.2px;overflow-wrap:anywhere}.song .artist{color:var(--muted);font-size:13px}
+/* One line of what a singer cares about — duration first, and room for the best score once a trainer reports one. */
+.song .facts{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:#c7d2e2;margin-top:auto}.song .facts span+span::before{content:'· ';color:var(--dim)}.song .facts .len{font-variant-numeric:tabular-nums}
+.song .actions{display:flex;gap:8px}.song details{margin-top:2px}.song .meta{font:11px var(--mono);color:var(--dim);margin:4px 0 0}
+.lesson .head{display:flex;gap:10px;align-items:baseline;justify-content:space-between}.lesson .chip{flex:none}.chip.easy{color:var(--mint)}.chip.easy i{background:var(--mint)}.chip.normal{color:var(--violet)}.chip.normal i{background:var(--violet)}.chip.strict{color:var(--amber)}.chip.strict i{background:var(--amber)}
+.lesson .goal{color:#cbd6e6;font-size:13.5px}.lesson p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.upload{margin-top:18px;padding:14px 18px;font-size:14px;color:var(--text)}.upload>summary{color:var(--text);font-size:15px;font-weight:600;padding:2px 0}.upload>summary small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}.upload[open]>summary{margin-bottom:12px}
+.empty{padding:18px;border:1px dashed #3a4760;border-radius:14px;color:var(--muted);font-size:13px;grid-column:1/-1}.st{color:var(--muted);font-size:13px}
+.library-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+.note{font-size:12px;color:var(--dim);margin-top:26px;line-height:1.6}.note summary{padding:4px 0}
+.note .activity{margin:8px 0 0}.note .activity label{color:var(--muted);cursor:pointer}.note .activity input{accent-color:var(--mint);margin:0 6px 0 0;vertical-align:-2px}
+/* Album covers: a square on top of each library tile; songs without embedded art get a generated one (hue from the file name). */
+.lib.songs{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.songs .song{min-height:0}
+.song .title.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.song .artist.clamp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover{position:relative;container-type:inline-size;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--stage);border:1px solid var(--border);margin-bottom:2px}.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover.ph{background:radial-gradient(circle at 28% 24%,hsl(var(--h) 42% 34%),transparent 62%),radial-gradient(circle at 78% 82%,hsl(calc(var(--h) + 50) 36% 26%),transparent 58%),var(--stage)}
+.cover.ph b{position:absolute;left:12%;top:8%;font-size:clamp(28px,22cqi,56px);font-weight:600;color:#e9edf5d0;letter-spacing:-1px}.cover.ph svg{position:absolute;left:18%;bottom:14%;width:64%;color:var(--mint);opacity:.4}
+.songs .song .actions .primary{flex:1}
+/* «Заняття»: the entry at the top of Studio, and the full-screen session that plays the lessons one after another. */
+.hero{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 6px}.hero-copy{flex:1;min-width:240px;display:flex;flex-direction:column;gap:8px}.hero-title{font-size:20px;font-weight:600;letter-spacing:-.3px}.hero p{margin:0;color:var(--muted);font-size:13.5px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--dim);font-size:12px}.path .chip{text-transform:none;letter-spacing:0}
+.hero .primary{height:46px;font-size:14px;padding:0 24px}
+body.locked{overflow:hidden}
+.session{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg);animation:fade .2s ease-out}.session.closing{opacity:0;transition:opacity .2s}
+.sbar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border);background:#0c1018}.sbar .secondary{height:36px}.sbar .sclose svg{width:14px;height:14px}
+.sprog{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}.sstep{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.dots{display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:8px;background:#ffffff1f;transition:width .3s,background .3s}.dot.done{background:#a1eed8a0}.dot.skipped{background:#95a3b855}.dot.current{width:28px;background:var(--mint)}
+.sbody{flex:1;position:relative;overflow:hidden;min-height:0}.sbody.scroll{overflow:auto}
+.sframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s}.sframe.shown{opacity:1;pointer-events:auto}
+.sintro{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);overflow:auto}.sintro.out{opacity:0;transition:opacity .18s;pointer-events:none}
+.sintro .card{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;padding:22px;animation:rise .32s ease-out}.sintro .eyebrow{font-size:12px;color:var(--muted)}.sintro .result{font-size:13px;color:var(--mint)}.sintro .title{font-size:22px;font-weight:600;letter-spacing:-.3px}
+.sintro .head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sintro .goal{color:#cbd6e6;font-size:14px;line-height:1.6;margin:0}.sintro .facts{font-size:13px;color:#c7d2e2}.sintro .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.sintro .primary{height:46px;font-size:14px;padding:0 24px}.sintro .secondary{height:46px}.sintro .auto{font-size:12px;color:var(--dim);margin:0}
+/* The result card: what was just sung against its median, then «Далі» with the 3-2-1 ring (docs/design/SESSION_FLOW_RESULTS.md). */
+.rsec{display:flex;flex-direction:column;gap:10px}.rhead{font-size:26px;font-weight:600;letter-spacing:-.4px;line-height:1.2}.rline{margin:0;color:#cbd6e6;font-size:14px;line-height:1.55}
+.rnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:2px}.rnum{display:flex;flex-direction:column;gap:2px;min-width:0}.rnum b{display:flex;align-items:center;gap:7px;font-size:24px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.2}.rnum span{font-size:12px;color:var(--muted);line-height:1.35}
+.rnum i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--dim)}.rnum i.up{background:var(--mint)}.rnum i.down{background:var(--amber)}
+.rchart{min-width:0}.rchart svg{display:block;font-family:var(--sans);overflow:visible}.rchart .cap{margin:4px 0 0;font-size:12px;color:var(--dim)}
+.nsec{border-top:1px solid var(--border);padding-top:14px;display:flex;flex-direction:column;gap:12px}.rcard .nsec{margin-top:4px}.nsec.off{opacity:.45}.nrow{display:flex;gap:14px;align-items:center;min-width:0}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:100%}
+.ring{width:56px;height:56px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mint) var(--p),#ffffff14 0);transition:--p 1s linear}.ring b{width:48px;height:48px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.nwhat{min-width:0;display:flex;flex-direction:column;gap:2px}.nwhat strong{font-size:16px;font-weight:600;overflow-wrap:anywhere}.nwhat small{color:var(--muted);font-size:13px}.nrow .auto{margin:0}
+.nsong{display:flex;gap:10px;align-items:center;min-width:0}.nsong>div:last-child{min-width:0;display:flex;flex-direction:column}.nsong .cover{width:44px;flex:none;margin:0;border-radius:8px}.nsong .cover.ph b{font-size:20px}.nsong .cover.ph svg{display:none}
+.sintro.over{background:#0b0e15d9}.sintro.over .primary{height:52px}
+.spicker{max-width:960px;margin:0 auto;padding:22px 24px 40px;animation:rise .32s ease-out}.spicker .hero-title{margin-bottom:10px}.spicker h2{margin-top:24px}.summary{display:flex;flex-wrap:wrap;gap:8px}.summary .chip{text-transform:none;letter-spacing:0}
+/* «Обери за мене» (docs/design/AUTOPICK.md): the tile in the song picker, the button on the home card, the step meter and
+   the reason under «Далі». */
+.autotile{border-color:#a1eed830;background:linear-gradient(135deg,#a1eed80d,transparent 60%),var(--panel)}.autotile .hero-copy{gap:6px}
+.hero .btns{display:flex;gap:8px;flex-wrap:wrap}.hero .btns .secondary{height:46px;font-size:14px;padding:0 18px;justify-content:center}
+.steps{display:flex;align-items:center;gap:6px 10px;font-size:12.5px;color:#c7d2e2;flex-wrap:wrap}.steps small{color:var(--dim);font-size:12px}
+.meter{display:inline-flex;gap:4px;align-items:flex-end;flex:none}.meter i{width:14px;border-radius:3px;background:#ffffff1f}.meter i.on{background:var(--mint)}.meter i:nth-child(1){height:6px}.meter i:nth-child(2){height:9px}.meter i:nth-child(3){height:12px}.meter i:nth-child(4){height:15px}
+.why{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#c7d2e2}.why .chip{text-transform:none;letter-spacing:0}
+.chip.up{color:var(--mint)}.chip.up i{background:var(--mint)}.chip.same{color:var(--violet)}.chip.same i{background:var(--violet)}.chip.down{color:var(--amber)}.chip.down i{background:var(--amber)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+/* «Мої відео» (docs/design/CAMERA_VIDEO_BUILD_BRIEF.md §6.3): the composed camera videos, newest first, and a player. */
+.lib.videos{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.vid{display:flex;flex-direction:column;gap:8px}.vid .title{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.vthumb{display:block;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--stage);border:1px solid var(--border);width:100%}.vthumb img{display:block;width:100%;height:100%;object-fit:cover}
+.vid .facts{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:#c7d2e2;align-items:center}.vid .facts span+span::before{content:'·';margin-right:6px;color:var(--dim)}.vid .facts .chip{margin-left:auto}.vid .facts .chip::before{content:none}
+.vid .actions{display:flex;gap:8px}.vid .actions .primary{flex:1}
+dialog.player{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:18px;width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog.player::backdrop{background:#05080ecc}
+.phead{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.phead b{font-size:16px;font-weight:600;overflow-wrap:anywhere;min-width:0}.phead .secondary{width:40px;padding:0;justify-content:center;flex:none}
+/* the browser's control bar (about 73 px) gets a strip of its own under the 16:9 picture, so pausing never covers the
+   lyric band or the camera circle */
+.pvid{container-type:inline-size}.player video{display:block;width:100%;height:calc(100cqw * 9 / 16 + 80px);object-fit:contain;object-position:top;background:#000;border-radius:10px}.player .st{margin:10px 0 0}.player .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}@keyframes fade{from{opacity:0}}
+@keyframes blink{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:560px){.bar{padding:10px 14px}.wrap{padding:18px 14px 40px}.row{flex-direction:column;align-items:stretch}.row label,.row .primary{width:100%}.card{padding:14px}.lib{grid-template-columns:1fr}.bar .status{display:none}
+ .lib.songs{grid-template-columns:repeat(2,minmax(0,1fr))}.songs .song{padding:10px}.songs .song .title{font-size:14.5px}.songs .song .primary{padding:0 8px;font-size:12.5px}.hero .primary{width:100%}
+ .vid .actions .primary,.vid .actions .secondary,.player .actions>*{height:44px}.phead .secondary{width:44px;height:44px}.player .actions>*{flex:1;justify-content:center}dialog.player{padding:14px}
+ .sbar{padding:0 10px;gap:8px}.sbar .sclose{width:40px;padding:0;justify-content:center}.sbar .sclose span,.sstep{display:none}.sbar .sskip{font-size:12.5px;padding:0 10px}.spicker{padding:18px 14px 32px}.hero .btns,.hero .btns>*{width:100%}.sintro{padding:12px;align-items:flex-start}.sintro .card{padding:18px}.sintro .primary{flex:1 1 100%}.sintro .secondary{flex:1;justify-content:center}.rnum b{font-size:20px}.rhead{font-size:24px}}
+</style></head><body>
+<header class="bar"><div class="brand"><svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 22c5 0 4-14 8-14s3 19 7 19 3-13 7-13 3 5 5 5" stroke="currentColor" stroke-width="1.8"/></svg>luma<span>studio</span></div><button class="secondary add" id="addSong" type="button">Додати пісню</button><div class="status" id="serverStatus"><i></i><span id="serverStatusText">ПІДКЛЮЧАЮСЬ</span></div></header>
+<main class="wrap">
+<p class="lead" id="lead">Почни з уроку або відкрий пісню з бібліотеки — і співай.</p>
+<section class="card hero" id="sessionEntry" hidden aria-labelledby="sessionTitle"><div class="hero-copy"><div class="hero-title" id="sessionTitle">Заняття</div><p id="sessionPitch"></p><div class="path" id="sessionPath"></div><div class="steps" id="autopickHomeSteps" hidden></div></div><div class="btns"><button class="primary" id="sessionStart" type="button">Почати заняття</button><button class="secondary" id="autopickHome" type="button" hidden>Одразу пісні: обери за мене</button></div></section>
+<div class="notice" id="connectionNotice" hidden role="status"><p>Зв’язок зі Studio втрачено. Показано останні отримані дані; перевіряємо з’єднання.</p><button class="secondary" id="refreshBtn" type="button">Перевірити знову</button></div>
+<section id="jobsSection" hidden aria-labelledby="jobsTitle">
+<h2 id="jobsTitle">Черга <span class="count" id="jobsCount"></span></h2>
+<div class="jobs" id="jobs"></div>
+</section>
+<section id="lessonsSection" hidden aria-labelledby="lessonsTitle">
+<h2 id="lessonsTitle">Уроки <span class="count" id="lessonsCount"></span></h2>
+<p class="st" style="margin:0 0 12px">Вбудовані розспівки. Голос-провідник співає саме ту мелодію, яку показує тренажер, тому оцінка точна з першої спроби.</p>
+<div class="lib" id="lessons"></div>
+</section>
+<h2>Бібліотека <span class="count" id="libCount"></span></h2>
+<div class="lib songs" id="lib"><p class="st">Завантажуємо бібліотеку…</p></div>
+<div class="library-actions"><button class="secondary" id="importTrainer" type="button">Додати готовий тренажер</button><a class="secondary" href="/demo" target="_blank" rel="noopener">Спробувати демо</a><input id="trainerFile" type="file" accept=".html" hidden></div>
+<section id="videosSection" hidden aria-labelledby="videosTitle">
+<h2 id="videosTitle">Мої відео <span class="count" id="videosCount"></span></h2>
+<p class="st" id="videosUsed" style="margin:0 0 12px"></p>
+<div class="lib videos" id="videos"></div>
+</section>
+<details class="card upload" id="uploadPanel"><summary>Додати свою пісню<small>вокал і мелодію Studio визначить на цьому комп’ютері</small></summary>
+<div class="drop" id="drop"><b id="fileName">Перетягни аудіофайл сюди</b><button class="secondary" id="choose" type="button">Вибрати аудіофайл</button><small>m4a, mp3, flac, wav, ogg · до 40 хв · до 1 ГБ · назва «Пісня - Виконавець» заповнює поля сама</small><input type="file" id="file" accept="audio/*,.m4a,.mp3,.flac,.wav,.ogg" hidden></div>
+<form id="prepareForm" class="row"><label for="title">Назва пісні<input id="title" autocomplete="off"></label><label for="artist">Виконавець<input id="artist" autocomplete="off"></label><button class="primary" id="go" disabled>Підготувати</button></form>
+<div class="notice" id="uploadNotice" hidden role="alert"></div>
+</details>
+<div class="note">Відкривай пісні з бібліотеки: так працює запис голосу. Готові тренажери зберігаються в каталозі songs цього проєкту; HTML з іншого місця можна додати кнопкою вище.
+<p class="activity" id="activityLine" hidden><label><input type="checkbox" id="activityToggle">Записувати мої дії</label><span id="activityState"></span></p>
+<details><summary>Час підготовки та приватність</summary><p>Одна пісня потребує кількох хвилин на GPU; на CPU підготовка триває довше. Demucs, CREPE та pYIN працюють локально. Якщо налаштовано ключ Soniox, аудіо надсилається цьому сервісу для розпізнавання слів. Записи твого голосу залишаються у вкладці тренажера.</p></details></div>
+</main>
+<section class="session" id="session" role="dialog" aria-modal="true" aria-label="Заняття" hidden>
+<div class="sbar"><button class="secondary sclose" id="sessionClose" type="button" aria-label="Завершити заняття"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8"/></svg><span>Завершити</span></button>
+<div class="sprog"><div class="dots" id="sessionDots" role="progressbar" aria-label="Хід заняття"></div><span class="sstep" id="sessionStep"></span></div>
+<button class="secondary sskip" id="sessionSkip" type="button">Пропустити урок</button></div>
+<div class="sbody" id="sessionBody"></div>
+<p class="sr" id="sessionLive" aria-live="polite"></p>
+</section>
+<dialog class="player" id="player" aria-labelledby="playerTitle"><div class="phead"><b id="playerTitle">Відео</b><button class="secondary" id="playerClose" type="button" aria-label="Закрити">×</button></div>
+<div class="pvid"><video id="playerVideo" controls playsinline preload="metadata"></video></div><p class="st" id="playerMeta"></p>
+<div class="actions" id="playerActions"><a class="primary" id="playerDownload" download>Завантажити</a><button class="secondary" id="playerDelete" type="button">Видалити</button></div></dialog>
+<script src="/activity.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let file=null, requestId=null, busy=false, timer=null, refreshing=false, jobsKey='', songsKey='', lessonsKey='', lessons=null, lessonsFor=null, shownLessons=[], librarySongs=[];
+const fmt=t=>{t=Math.max(0,Math.round(t||0));return t>=3600?Math.floor(t/3600)+' год '+Math.floor(t%3600/60)+' хв':t>=60?Math.floor(t/60)+' хв '+String(t%60).padStart(2,'0')+' с':t+' с';};
+const clock=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+const activity=window.LumaActivity||{log(){},available:false};
+function message(text){if(text)activity.log('notice',{id:'uploadNotice',text:text.slice(0,200)});$('uploadNotice').textContent=text;$('uploadNotice').hidden=!text;}
+// Activity log: on unless switched off here; the switch is shared with every trainer of this Studio (docs/ACTIVITY_LOG.md).
+function syncActivity(){const on=activity.enabled();$('activityToggle').checked=on;$('activityState').textContent=on?' · кліки, перемикання й підсумки спроб пишуться лише на цей комп’ютер, у songs/logs/activity':' · журнал дій вимкнено';}
+if(activity.available){$('activityLine').hidden=false;syncActivity();$('activityToggle').onchange=()=>{activity.setEnabled($('activityToggle').checked);syncActivity();};}
+function syncForm(){for(const id of ['go','choose','title','artist','importTrainer'])$(id).disabled=busy||(id==='go'&&!file);$('go').textContent=busy?'Завантажуємо…':'Підготувати';}
+function pick(f){if(busy)return;if(f.size>1024*1024*1024){message('Файл завеликий. Вибери аудіо до 1 ГБ.');return;}file=f;requestId=crypto.randomUUID();const stem=f.name.replace(/\.[^.]+$/,''),m=stem.match(/^(.*?)\s+-\s+(.*)$/);$('title').value=m?m[1].trim():stem;$('artist').value=m?m[2].trim():'';$('fileName').textContent=f.name;message('');syncForm();}
+$('choose').onclick=()=>$('file').click();$('file').onchange=()=>{if($('file').files[0])pick($('file').files[0]);$('file').value='';};
+// The form lives at the bottom, folded: the first screen is for singing. The header button and a file dropped anywhere open it.
+function openUpload(focus){const panel=$('uploadPanel');const wasOpen=panel.open;panel.open=true;if(!wasOpen)panel.scrollIntoView({block:'center',behavior:'smooth'});if(focus&&!busy)$('choose').focus();}
+$('addSong').onclick=()=>openUpload(true);
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over');};$('drop').ondragleave=()=>$('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();e.stopPropagation();$('drop').classList.remove('over');if(e.dataTransfer.files[0])pick(e.dataTransfer.files[0]);};
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){openUpload(false);pick(f);}});
+$('prepareForm').onsubmit=async e=>{e.preventDefault();if(!file||busy)return;busy=true;syncForm();message('');
+ try{const q=new URLSearchParams({name:file.name,title:$('title').value.trim()||file.name,artist:$('artist').value.trim(),requestId});const r=await fetch('/upload?'+q,{method:'PUT',body:file});if(!r.ok)throw Error(await r.text());file=null;requestId=null;$('fileName').textContent='Перетягни аудіофайл сюди';message('Пісню додано до черги. Стан підготовки — у розділі «Черга» вгорі.');await refresh();}
+ catch(e){message('Не вдалося підтвердити завантаження. Перевір чергу та з’єднання. Вибраний файл збережено у формі. '+(e instanceof TypeError?'Сервер зараз недоступний.':e.message));}
+ finally{busy=false;syncForm();}
+};
+$('importTrainer').onclick=()=>$('trainerFile').click();
+$('trainerFile').onchange=async()=>{const f=$('trainerFile').files[0];$('trainerFile').value='';if(!f||busy)return;busy=true;syncForm();
+ try{const r=await fetch('/import?name='+encodeURIComponent(f.name),{method:'PUT',body:f});if(!r.ok)throw Error(await r.text());message('Готовий тренажер додано до бібліотеки.');await refresh();}
+ catch(e){message('Не вдалося додати тренажер. '+e.message);}
+ finally{busy=false;syncForm();}
+};
+function el(tag,text,className){const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(className)n.className=className;return n;}
+const STATES={queued:'У черзі',uploading:'Завантаження',running:'Готуємо',done:'Готово',failed:'Не вдалося'};
+function renderJobs(jobs){const key=JSON.stringify(jobs);if(key===jobsKey)return;jobsKey=key;const root=$('jobs');root.replaceChildren();const active=jobs.filter(j=>['running','queued'].includes(j.state)).length;$('jobsCount').textContent=active?active+' в роботі':'';
+ $('jobsSection').hidden=!jobs.length;   // an empty queue is nothing to look at; it appears when a song is being prepared
+ const now=Date.now()/1000;
+ for(const j of jobs.slice().reverse()){const card=el('article',null,'card job'),head=el('div',null,'head'),name=el('div',j.title,'name');if(j.artist)name.append(el('small',j.artist));const chip=el('span',null,'chip '+j.state);chip.append(el('i'),el('span',STATES[j.state]||'Уточнюємо стан'));head.append(name,chip);card.append(head);
+  if(j.state==='running'){const st=j.stage,elapsed=j.started?now-j.started:0,line=el('div',null,'stage');line.append(el('span',st?'Етап '+st.n+' з '+st.total+' · '+st.name:'Запускаємо підготовку…'));const eta=el('span',null,'eta');eta.textContent=fmt(elapsed)+(st&&st.eta!=null?' · ще ≈ '+fmt(st.eta):'');line.append(eta);const track=el('div',null,'bar-track'),fill=el('div',null,'bar-fill');fill.style.width=Math.round(100*(st?st.progress:0))+'%';if(st&&st.stalled)fill.classList.add('stalled');track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(100*(st?st.progress:0))));track.setAttribute('aria-label','Прогрес підготовки');card.append(line,track);}
+  if(j.state==='queued')card.append(el('p','Чекає своєї черги: Studio готує одну пісню за раз.'));
+  if(j.state==='done'){const acts=el('div',null,'actions'),a=el('a','Відкрити тренажер','primary');a.href='/song/'+encodeURIComponent(j.html);a.target='_blank';a.rel='noopener';acts.append(a,el('span','готово за '+fmt((j.finished||now)-(j.started||now)),'st'));card.append(acts);}
+  if(j.state==='failed'){card.append(el('p',(j.stage?'Зупинилося на етапі '+j.stage.n+' з '+j.stage.total+' («'+j.stage.name+'»). ':'Підготовка зупинилася. ')+'Вихідний файл залишився у Studio. Переглянь причину нижче; після її усунення можна повторити підготовку.'));const acts=el('div',null,'actions'),retry=el('button','Повторити підготовку','secondary');retry.type='button';retry.onclick=async()=>{retry.disabled=true;try{const r=await fetch('/retry?id='+encodeURIComponent(j.id),{method:'POST'});if(!r.ok)throw Error(await r.text());await refresh();}catch(e){message('Не вдалося повторити підготовку. '+e.message);retry.disabled=false;}};acts.append(retry);card.append(acts);}
+  if(j.tail){const details=el('details');details.append(el('summary','Технічні подробиці'),el('pre',j.tail));card.append(details);}root.append(card);}
+}
+// Built-in lessons: lessons/build_lessons.py writes the catalogue next to the trainers it generates. The library server
+// serves .html only, hence the file name; the JSON sits in a script tag inside it.
+const LESSON_FILE=/^Luma_Lesson_\d+_/, LESSON_TAG='<script type="application/json" id="luma-lessons">';
+const LEVELS={'Легко':'easy','Звично':'normal','Точно':'strict'};
+async function loadLessons(files){
+ try{const r=await fetch('/song/lessons.index.html');if(!r.ok)throw Error('index');const text=await r.text();const i=text.indexOf(LESSON_TAG);if(i<0)throw Error('format');
+  const d=JSON.parse(text.slice(i+LESSON_TAG.length,text.indexOf('</'+'script>',i)));lessons=Array.isArray(d.lessons)?d.lessons.slice().sort((a,b)=>a.order-b.order):[];lessonsFor=files;}
+ catch(e){lessons=null;}  // unreadable catalogue: the lessons stay visible as ordinary library entries, and the next poll retries
+}
+function renderLessons(list){const key=JSON.stringify(list);if(key===lessonsKey)return;lessonsKey=key;
+ $('lessonsSection').hidden=!list.length;$('lessonsCount').textContent=list.length?String(list.length):'';const root=$('lessons');root.replaceChildren();
+ for(const l of list){const card=el('article',null,'card song lesson'),head=el('div',null,'head');
+  head.append(el('div',l.title,'title'));const chip=el('span',null,'chip '+(LEVELS[l.level]||''));chip.title='Рекомендований рівень оцінювання';chip.append(el('i'),el('span',l.level));head.append(chip);
+  // The card answers «що це і скільки триває»; the method, the tempo and the note count wait behind «Як виконувати».
+  const facts=el('div',null,'facts');if(l.duration)facts.append(el('span',clock(l.duration),'len'));if(l.repetitions)facts.append(el('span',l.repetitions+' повторів'));
+  card.append(head,el('div',l.summary,'goal'),facts);
+  const acts=el('div',null,'actions'),a=el('a','Відкрити урок','primary');a.href='/song/'+encodeURIComponent(l.html);a.target='_blank';a.rel='noopener';acts.append(a);card.append(acts);
+  const more=el('details');more.append(el('summary','Як виконувати'),el('p',l.description),el('p',[l.bpm?l.bpm+' BPM':null,l.range,l.notes+' нот'].filter(Boolean).join(' · '),'meta'));
+  card.append(more);root.append(card);}}
+// Song cards, shared by the library and the session's song picker: the album cover on top, then what a singer picks by.
+const WAVE='<svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 22c5 0 4-14 8-14s3 19 7 19 3-13 7-13 3 5 5 5" stroke="currentColor" stroke-width="1.8"/></svg>';
+const songTitle=s=>s.title||s.name.replace(/^Luma_|\.html$/g,'').replace(/_/g,' ');
+function hue(name){let h=0;for(const c of name)h=(h*31+c.codePointAt(0))>>>0;return h%360;}
+// The picture is decorative (the title is text right below it). No cover, or one that fails to load: a placeholder
+// with a hue that stays the same for the same file, the Luma wave and the title's first letter.
+function coverBox(s,title){const box=el('div',null,'cover');
+ const placeholder=()=>{box.className='cover ph';box.style.setProperty('--h',hue(s.name));box.replaceChildren(el('b',([...title.trim()][0]||'♪').toUpperCase()));box.insertAdjacentHTML('beforeend',WAVE);};
+ if(s.cover){const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=placeholder;img.src='/cover/'+encodeURIComponent(s.name)+'?v='+s.cover;box.append(img);}else placeholder();
+ return box;}
+function songCard(s,session){const name=songTitle(s),card=el('article',null,'card song'),title=el('div',name,'title clamp'),artist=el('div',s.artist||'Виконавця не вказано','artist clamp');title.title=name;artist.title=artist.textContent;
+ card.append(coverBox(s,name),title,artist);
+ // What a singer chooses by: how long it is, whose it is. The best score joins this row once a trainer reports one.
+ const facts=el('div',null,'facts');if(s.duration)facts.append(el('span',clock(s.duration),'len'));card.append(facts);
+ const acts=el('div',null,'actions');
+ if(session){const b=el('button','Співати','primary');b.type='button';b.onclick=()=>openSong(s);acts.append(b);card.append(acts);return card;}
+ const a=el('a','Відкрити тренажер','primary');a.href='/song/'+encodeURIComponent(s.name);a.target='_blank';a.rel='noopener';acts.append(a);card.append(acts);
+ const more=el('details');more.append(el('summary','Подробиці файлу'),el('p',[(s.bytes/1048576).toFixed(0)+' МБ',s.mtime?'зібрано '+s.mtime:null,s.name].filter(Boolean).join(' · '),'meta'));
+ card.append(more);return card;}
+function renderSongs(songs){librarySongs=songs;const key=JSON.stringify(songs);if(key===songsKey)return;songsKey=key;const root=$('lib');root.replaceChildren();$('libCount').textContent=songs.length?String(songs.length):'';
+ if(!songs.length){root.append(el('p','Тут поки немає пісень. Додай свою пісню кнопкою вгорі, постав готовий тренажер або відкрий демо.','empty'));return;}
+ for(const s of songs)root.append(songCard(s,false));}
+function setStatus(kind,text){const el=$('serverStatus');el.className='status'+(kind?' '+kind:'');$('serverStatusText').textContent=text;}
+// ── «Мої відео»: camera videos Studio composed from sittings in the trainers (studio/video.py) ──────────────────────
+let videos=[],videosKey='',videosLoaded=false;
+const VSTATE={recording:'Записується',queued:'Чекає на монтаж',aligning:'Монтую',rendering:'Монтую',composing:'Монтую',failed:'Не вдалося',ready:'Готово'};
+// under 0,1 ГБ in МБ, so a few short videos never read as nothing
+const gb=n=>(n/1073741824).toFixed(1).replace('.',',')+' ГБ',size=n=>n>0&&n<107374182?Math.max(1,Math.round(n/1048576))+' МБ':gb(n);
+// whole seconds, cut the way the player's own clock cuts them
+const vlen=t=>clock(Math.floor(t||0));
+const two=n=>String(n).padStart(2,'0');
+function when(iso){const d=new Date(iso);return isNaN(d)?'':two(d.getDate())+'.'+two(d.getMonth()+1)+'.'+d.getFullYear()+' '+two(d.getHours())+':'+two(d.getMinutes());}
+function videoFile(v){const d=new Date(v.startedAt),t=isNaN(d)?'':'_'+d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'_'+two(d.getHours())+'-'+two(d.getMinutes());return 'Luma_'+String(v.title||'video').replace(/[^\p{L}\p{N}_-]+/gu,'_')+t+'.mp4';}
+function stateText(v){if(v.state==='rendering'&&v.progress!==null)return 'Монтую · '+Math.round(100*v.progress)+' %';if(v.state==='failed')return 'Не вдалося: '+(v.error||'причина невідома');return VSTATE[v.state]||v.state;}
+function renderVideos(d){
+ const key=JSON.stringify(d);videos=d.videos;videosLoaded=true;if(key===videosKey)return;videosKey=key;
+ $('videosSection').hidden=!videos.length;$('videosCount').textContent=videos.length?String(videos.length):'';
+ $('videosUsed').textContent='Займають '+size(d.used)+' з '+gb(d.budget)+' · найстаріші видаляються самі';
+ const root=$('videos');root.replaceChildren();
+ for(const v of videos){const card=el('article',null,'card vid'),title=v.title||'Пісня';
+  const thumb=el(v.state==='ready'?'button':'div',null,'vthumb');if(v.state==='ready'){thumb.type='button';thumb.setAttribute('aria-label','Дивитися: '+title);thumb.onclick=()=>openPlayer(v.id);const img=el('img');img.alt='';img.loading='lazy';img.src='/video/'+v.id+'/thumb.jpg';img.onerror=()=>img.remove();thumb.append(img);}
+  const facts=el('div',null,'facts');if(v.startedAt)facts.append(el('span',when(v.startedAt)));if(v.duration)facts.append(el('span',vlen(v.duration),'len'));
+  const chip=el('span',null,'chip '+(v.state==='ready'?'done':v.state==='failed'?'failed':'running'));chip.append(el('i'),el('span',stateText(v)));facts.append(chip);
+  card.append(thumb,el('div',title,'title'),facts);
+  if(v.state==='ready'){const acts=el('div',null,'actions'),b=el('button','Дивитися','primary');b.type='button';b.onclick=()=>openPlayer(v.id);acts.append(b);card.append(acts);}
+  root.append(card);}
+ if(pendingVideo)openPlayer(pendingVideo);
+}
+async function refreshVideos(){try{const r=await fetch('/videos');if(r.ok)renderVideos(await r.json());}catch(_){}return videos.some(v=>!['ready','failed'].includes(v.state));}
+// /#video/<id> opens the player: from an attempt's «Відео» button in the trainer, or a link kept from earlier.
+let pendingVideo=null;
+function openPlayer(id){
+ if(!videosLoaded){pendingVideo=id;return;}pendingVideo=null;const v=videos.find(x=>x.id===id),dlg=$('player'),video=$('playerVideo');
+ $('playerTitle').textContent=v?(v.title||'Відео'):'Відео';
+ const ready=v&&v.state==='ready';video.hidden=!ready;$('playerActions').hidden=!ready;
+ if(ready){if(!video.src.endsWith('/video/'+id+'/video.mp4'))video.src='/video/'+id+'/video.mp4';$('playerDownload').href='/video/'+id+'/video.mp4';$('playerDownload').download=videoFile(v);dlg.dataset.id=id;
+  $('playerMeta').textContent=[when(v.startedAt),v.approximateSync?'голос може трохи розходитися з музикою':null].filter(Boolean).join(' · ');}
+ else{video.removeAttribute('src');video.load();dlg.dataset.id='';$('playerMeta').textContent=v?stateText(v):'Цього відео вже немає: найстаріші видаляються самі, щоб відео займали не більше 5 ГБ.';}
+ if(!dlg.open)dlg.showModal();activity.log('video_open',{id,found:!!v});
+}
+function closePlayer(){const dlg=$('player');if(dlg.open)dlg.close();}
+$('player').addEventListener('close',()=>{const v=$('playerVideo');v.pause();if(location.hash.startsWith('#video/'))history.replaceState(null,'',location.pathname+location.search);});
+$('playerClose').onclick=closePlayer;
+$('playerDownload').onclick=()=>activity.log('video_download',{id:$('player').dataset.id});
+$('playerDelete').onclick=async()=>{const id=$('player').dataset.id;if(!id||!confirm('Видалити це відео з Studio? Повернути його не вийде.'))return;
+ try{const r=await fetch('/video/'+id,{method:'DELETE'});if(!r.ok&&r.status!==404)throw Error(String(r.status));closePlayer();await refreshVideos();}catch(e){$('playerMeta').textContent='Не вдалося видалити відео. Спробуй ще раз.';}};
+function hashVideo(){const m=/^#video\/([0-9a-f-]{36})$/.exec(location.hash);if(m)openPlayer(m[1]);}
+addEventListener('hashchange',hashVideo);
+async function refresh(){clearTimeout(timer);if(refreshing)return;refreshing=true;let delay=5000;
+ try{const r=await fetch('/status');if(!r.ok)throw Error('status');const d=await r.json();if(!Array.isArray(d.jobs)||!Array.isArray(d.songs))throw Error('format');$('connectionNotice').hidden=true;renderJobs(d.jobs);
+  const files=d.songs.map(s=>s.name).filter(n=>LESSON_FILE.test(n)).sort().join('|');
+  if(files&&files!==lessonsFor)await loadLessons(files);   // first poll, and again whenever a lesson is added, renamed or removed
+  const built=new Set(d.songs.map(s=>s.name)),shown=(lessons||[]).filter(l=>built.has(l.html));
+  renderLessons(shown);renderEntry(shown);renderSongs(d.songs.filter(s=>!shown.some(l=>l.html===s.name)));syncAutopick();const working=d.jobs.some(j=>['running','queued'].includes(j.state));setStatus(working?'busy':'live',working?'ГОТУЄМО ПІСНЮ':'STUDIO ПРАЦЮЄ');delay=working?2000:15000;
+  if(await refreshVideos())delay=Math.min(delay,2000);}
+ catch(e){if($('connectionNotice').hidden)activity.log('notice',{id:'connectionNotice'});$('connectionNotice').hidden=false;setStatus('','НЕМАЄ ЗВ’ЯЗКУ');}
+ finally{refreshing=false;timer=setTimeout(refresh,delay);}
+}
+// ── «Заняття»: the built-in lessons one after another, then songs. Studio hosts the session; each trainer runs in a
+// same-origin frame. Studio asks it to start singing ({type:'luma:sing'}, answered by 'luma:autostart'), and the trainer
+// posts {type:'luma:finished'} with its result once the attempt has been sung to the last note and saved (tellHost and
+// autoSing in app/app.js). Each finish shows a result card with a 3-2-1 into the next step:
+// docs/design/SESSION_FLOW_RESULTS.md. Held in memory only: a reload returns to the library.
+const NUMBERS=['','Один урок','Два уроки','Три уроки','Чотири уроки'];
+function renderEntry(list){$('sessionEntry').hidden=!list.length;$('lead').hidden=!!list.length;shownLessons=list;if(!list.length)return;
+ $('sessionPitch').textContent=(NUMBERS[list.length]||list.length+' уроків')+' поспіль, потім пісня з бібліотеки. Будь-який урок можна пропустити.';
+ const path=$('sessionPath'),parts=[];for(const l of list){const chip=el('span',null,'chip '+(LEVELS[l.level]||''));chip.append(el('i'),el('span',l.title.split(' · ').pop()));parts.push(chip);}
+ const song=el('span',null,'chip');song.append(el('i'),el('span','Пісня'));parts.push(song);
+ const key=parts.map(p=>p.textContent).join('|');if(path.dataset.key===key)return;path.dataset.key=key;path.replaceChildren();
+ parts.forEach((p,i)=>{if(i)path.append(el('span','→'));path.append(p);});}
+const S={open:false,steps:[],results:[],i:0,phase:'',frame:null,loaded:false,wantOpen:false,wantSing:null,asked:0,card:null,drawLater:null,songs:[],song:null,gen:0,timers:[],auto:false,autoPick:null,autoNext:null,autoStarted:false};
+const COUNT=3;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)');
+const ms=t=>REDUCED.matches?0:t;   // the reduced-motion rule above zeroes every transition, so nothing here waits for transitionend
+function later(fn,t){const gen=S.gen;S.timers.push(setTimeout(()=>{if(gen===S.gen&&S.open)fn();},t));}
+function nextPhase(phase){S.gen++;S.timers.forEach(clearTimeout);S.timers=[];S.phase=phase;}
+function announce(text){$('sessionLive').textContent=text;}
+function lessonLabel(i){return 'Урок '+(i+1)+' з '+S.steps.length;}
+function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c;}
+const stepFile=x=>!x?null:x.kind==='lesson'?S.steps[x.i].html:x.kind==='song'?x.s.name:'picker';
+// The dot the bar stands on: the lesson being sung or coming next; after the lessons, the song dot.
+function barAt(){const n=S.steps.length;if(S.phase==='lesson')return S.i;if(S.phase==='card'&&S.card.next?.kind==='lesson')return S.card.next.i;return n;}
+function songish(){return S.phase==='song'||S.phase==='card'&&(S.card.from?.kind==='song'||S.card.next?.kind==='song');}
+function renderBar(){const dots=$('sessionDots'),n=S.steps.length,at=barAt();
+ if(dots.children.length!==n+1)dots.replaceChildren(...Array.from({length:n+1},()=>el('span',null,'dot')));
+ [...dots.children].forEach((d,k)=>{const r=S.results[k];d.className='dot'+(k===at?' current':r?.done?' done':r?.skipped?' skipped':'');});
+ const label=at<n?lessonLabel(at):songish()?'Пісня':'Вибір пісні';
+ dots.setAttribute('aria-valuemin','1');dots.setAttribute('aria-valuemax',String(n+1));dots.setAttribute('aria-valuenow',String(at+1));dots.setAttribute('aria-valuetext',label);$('sessionStep').textContent=label;
+ const skip=$('sessionSkip');skip.hidden=S.phase==='picker'||!songish()&&at>=n||S.phase==='card'&&S.card.from?.kind==='song';   // a song's card has its own «До пісень»
+ skip.textContent=songish()?'До пісень':'Пропустити урок';}
+function dropFrame(){const f=S.frame;S.frame=null;S.loaded=false;S.wantOpen=false;S.wantSing=null;hideAutostart();if(!f)return;f.classList.remove('shown');
+ // Removing the document stops its audio and frees the microphone without a beforeunload prompt; an attempt still in
+ // progress is dropped, a finished one is already in the history.
+ setTimeout(()=>f.remove(),ms(200));}
+function makeFrame(src){dropFrame();const f=el('iframe',null,'sframe');f.src=src;f.title='Тренажер';f.allow='microphone; camera; autoplay; fullscreen; xr-spatial-tracking';f.inert=true;f.tabIndex=-1;
+ f.addEventListener('load',()=>{if(S.frame!==f)return;S.loaded=true;if(S.wantOpen)showFrame();});S.frame=f;$('sessionBody').append(f);return f;}
+function showFrame(){const f=S.frame;if(!f)return;S.wantOpen=false;
+ const card=$('sessionBody').querySelector('.sintro');if(card){card.classList.add('out');setTimeout(()=>card.remove(),ms(180));}
+ f.inert=false;f.removeAttribute('tabindex');f.classList.add('shown');f.focus();if(S.wantSing)askSing(S.wantSing==='counted');}
+// The step opened by the session sings by itself: the click that started the session lets later frames of this tab play
+// sound. If the browser still refuses, the trainer says so and a start button appears over it. counted: the step comes
+// from a card, whose 3-2-1 (or the click that cut it short) is the count-in, so the trainer adds no number of its own.
+function askSing(counted){const f=S.frame;S.wantSing=null;if(!f?.contentWindow)return;S.asked=performance.now();f.contentWindow.postMessage({type:'luma:sing',counted:!!counted},location.origin);}
+// pressed: the card's button that led here. While the frame loads it reads «Завантажуємо…», the other buttons wait, and
+// the «Далі» row steps back, so a repeat never looks like the next step loading.
+function openStep(phase,src,pressed){const box=$('sessionBody').querySelector('.sintro:not(.out):not(.over) .card');nextPhase(phase);renderBar();
+ if(src)makeFrame(src);S.wantSing=box?'counted':'own';if(S.loaded){showFrame();return;}
+ S.wantOpen=true;if(!box)return;
+ box.querySelectorAll('.actions button').forEach(b=>{b.disabled=true;if(b.id===pressed)b.textContent='Завантажуємо…';});
+ const sec=box.querySelector('.nsec');if(sec&&pressed==='resultRepeat'){sec.classList.add('off');sec.setAttribute('aria-hidden','true');}}
+function clearBody(){const body=$('sessionBody');body.classList.remove('scroll');for(const n of [...body.children])if(n!==S.frame)n.remove();}
+// steps: the lessons this session plays; none when «Одразу пісні» on the home card skips them.
+function openSession(steps){Object.assign(S,{open:true,steps,results:steps.map(()=>null),i:0,song:null,songs:[],auto:false,autoPick:null,autoNext:null,autoStarted:false});
+ history.pushState({lumaSession:1},'');
+ const box=$('session');box.classList.remove('closing');box.hidden=false;document.body.classList.add('locked');document.querySelector('header').inert=document.querySelector('main').inert=true;
+ $('sessionDots').replaceChildren();}
+function startSession(){if(S.open||!shownLessons.length)return;openSession(shownLessons.slice());showCard({next:{kind:'lesson',i:0}});}
+
+// ── the result card: what was just sung against its median, then «Далі» with a 3-2-1 into the next step ───────────
+const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n;};
+const dayLabel=day=>{const [,m,d]=String(day).split('-').map(Number);return d+'.'+String(m).padStart(2,'0');};
+const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
+function delta(r){return r&&r.full&&r.prev>0&&r.median!==null&&r.score!==null?r.score-r.median:null;}
+// Headline and the one line under it. Honest when worse: no «!», and the reason the median is fair.
+function verdict(r){
+ const notSaved=r.saved===false?' Спробу не записано в історію — вона лишилась у тренажері.':'';
+ if(r.prev===null)return {head:'Готово!',line:(r.legacy?'':'Історія зараз недоступна, тож порівняння не буде.')+notSaved};
+ if(!r.full)return {head:'Готово!',line:'Спроба почалася з '+clock(r.from)+' — з повними проходами не порівнюємо.'+notSaved};
+ if(!r.prev)return {head:'Перший прохід!',line:'Історії ще немає — цей результат стане точкою відліку.'+notSaved};
+ const d=delta(r),n=Math.abs(d),pts=n+' '+plural(n,'пункт','пункти','пунктів');
+ if(d>=2)return {head:'Чудово!',line:'Сьогодні краще за твою звичну спробу на '+pts+'.'+notSaved};
+ if(d<=-2)return {head:'Готово',line:'Цього разу на '+pts+' нижче за медіану. Буває — рахуються всі твої дні.'+notSaved};
+ return {head:'Готово!',line:'Рівно на рівні твоєї медіани.'+notSaved};}
+// Columns per day (the day's median of full passes), today highlighted, the median as a dashed line. Drawn at the
+// measured width so the labels keep their size on a phone. The median's label takes the first place along its line that
+// is clear of every column and label: the left end, the right end, then any gap between, above the line before below
+// it. With none clear it is left out, the caption names the dashed line instead, and the median cell gives the number.
+function drawChart(box,r){const bars=r.days.map(d=>({label:dayLabel(d.day),value:d.value,title:dayLabel(d.day)+': '+d.value+' %'+(d.n>1?' (медіана '+d.n+' '+plural(d.n,'спроби','спроб','спроб')+')':'')}));
+ if(r.full&&r.score!==null)bars.push({label:'сьогодні',value:r.score,title:'сьогодні: '+r.score+' %',today:true});
+ if(!bars.length)return false;
+ const W=Math.max(220,Math.round(box.clientWidth||300)),H=136,L=30,T=20,B=22,ph=H-T-B,y=v=>T+ph*(1-Math.max(0,Math.min(100,v))/100),slot=(W-L)/Math.max(bars.length,4),bw=Math.min(24,slot*.6);
+ const g=svg('svg',{width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Збіг по днях: '+bars.map(b=>b.label+' '+b.value+' %').join(', ')+(r.median!==null&&r.prev>0?'; медіана '+r.median+' %':'')});box.append(g);
+ const taken=[],width=n=>n.getComputedTextLength()||n.textContent.length*6.5,hold=(n,anchor,lift)=>{const w=width(n),x=+n.getAttribute('x'),y=+n.getAttribute('y'),x1=anchor==='middle'?x-w/2:anchor==='end'?x-w:x;taken.push({x1,x2:x1+w,y1:y-lift,y2:y+3});};
+ for(const v of [0,50,100]){g.append(svg('line',{x1:L,x2:W,y1:y(v),y2:y(v),stroke:'#ffffff1a','stroke-width':1}));const t=svg('text',{x:L-6,y:y(v)+4,'text-anchor':'end',fill:'#95a3b8','font-size':11});t.textContent=String(v);g.append(t);}
+ const med=r.median!==null&&r.prev>0?y(r.median):null;
+ bars.forEach((b,k)=>{const cx=L+slot*(k+.5),top=y(b.value),bottom=y(0),h=Math.max(0,bottom-top),rr=Math.min(4,h,bw/2),x=cx-bw/2;
+  const col=svg('path',{d:'M'+x+','+bottom+'V'+(top+rr)+'Q'+x+','+top+' '+(x+rr)+','+top+'H'+(x+bw-rr)+'Q'+(x+bw)+','+top+' '+(x+bw)+','+(top+rr)+'V'+bottom+'Z',fill:b.today?'#a1eed8':'#5d6a80'});
+  const tip=svg('title');tip.textContent=b.title;col.append(tip);if(b.today)col.dataset.today='1';g.append(col);taken.push({x1:x,x2:x+bw,y1:top,y2:bottom});
+  const day=svg('text',{x:cx,y:H-6,'text-anchor':'middle',fill:b.today?'#e9edf5':'#95a3b8','font-size':11});day.textContent=b.label;g.append(day);hold(day,'middle',10);
+  if(b.today){let ly=top-6;if(med!==null&&Math.abs(ly-med)<16)ly=Math.min(ly,med-6);const v=svg('text',{x:cx,y:Math.max(12,ly),'text-anchor':'middle',fill:'#a1eed8','font-size':12,'font-weight':600,stroke:'#111722','stroke-width':3,'paint-order':'stroke'});v.textContent=b.value+' %';v.dataset.today='1';g.append(v);hold(v,'middle',11);}});
+ let named=true;
+ if(med!==null){g.append(svg('line',{x1:L,x2:W,y1:med,y2:med,stroke:'#d3b88f','stroke-width':1.5,'stroke-dasharray':'5 4'}));
+  const t=svg('text',{fill:'#d3b88f','font-size':11,stroke:'#111722','stroke-width':3,'paint-order':'stroke'});t.textContent='медіана '+r.median+' %';t.dataset.median='1';g.append(t);
+  const w=width(t),clear=([x,ly,anchor])=>{const x1=anchor==='end'?x-w:x,x2=x1+w,y1=ly-10,y2=ly+3;return y1>=0&&y2<=H&&!taken.some(b=>x1<b.x2+3&&x2>b.x1-3&&y1<b.y2+2&&y2>b.y1-2);};
+  const along=ly=>[[L+4,ly,'start'],[W-2,ly,'end'],...Array.from({length:Math.max(0,Math.floor((W-2-w-L-4)/4))},(_,k)=>[L+8+4*k,ly,'start'])];
+  const spot=[...along(med-5),...along(med+13)].find(clear);
+  if(spot){t.setAttribute('x',spot[0]);t.setAttribute('y',spot[1]);t.setAttribute('text-anchor',spot[2]);}else{t.remove();named=false;}}
+ return {named};}
+function resultSection(r,from){const sec=el('section',null,'rsec');sec.setAttribute('aria-label','Результат');
+ const what=from.kind==='lesson'?lessonLabel(from.i)+' · '+S.steps[from.i].title.split(' · ').pop()+' · пройдено':'Пісня · «'+songTitle(from.s)+'» · завершено'+(from.auto?' · обрано за тебе':'');
+ const v=verdict(r),d=delta(r);sec.append(el('div',what,'eyebrow'),el('div',v.head,'rhead'));if(v.line)sec.append(el('p',v.line.trim(),'rline'));
+ const nums=el('div',null,'rnums'),cell=(value,label,dot)=>{const c=el('div',null,'rnum'),b=el('b');if(dot)b.append(el('i',null,dot));b.append(document.createTextNode(value));c.append(b,el('span',label));nums.append(c);return c;};
+ cell(r.score===null?'—':r.score+' %','сьогодні').dataset.cell='score';
+ if(r.prev>0&&r.median!==null)cell(r.median+' %','медіана · '+r.prev+' '+plural(r.prev,'спроба','спроби','спроб')).dataset.cell='median';
+ if(d!==null)cell(signed(d),d<0?'від медіани':'до медіани',d>=2?'up':d<=-2?'down':'even').dataset.cell='delta';
+ sec.append(nums);
+ if(r.prev!==null&&!r.legacy){const chart=el('div',null,'rchart');sec.append(chart);chart.dataset.days=String(r.days.length);
+  S.drawLater=()=>{const drawn=drawChart(chart,r);if(drawn)chart.append(el('p',r.prev?'Збіг повних проходів по днях · '+r.ruler+(drawn.named?'':' · пунктир — медіана'):'Наступні дні з’являться тут поруч','cap'));else chart.remove();};}
+ return sec;}
+function nextLine(next){const box=el('div',null,'nwhat'),auto=el('p',null,'auto');box.append(auto);
+ if(next.kind==='lesson'){const l=S.steps[next.i];box.append(el('strong',l.title),el('small',[l.duration?clock(l.duration):null,l.level].filter(Boolean).join(' · ')));}
+ else if(next.kind==='song'){const row=el('div',null,'nsong'),name=songTitle(next.s),txt=el('div');txt.append(el('strong',name),el('small',[next.s.artist,next.s.duration?clock(next.s.duration):null].filter(Boolean).join(' · ')));row.append(coverBox(next.s,name),txt);box.append(row);}
+ else box.append(el('strong','Вибір пісні'));
+ return {box,auto};}
+// One card for every step between two trainers. from: what was just sung (with its result), next: lesson, song, the
+// picker, or nothing after the last song.
+function showCard({result,from,next}){nextPhase('card');S.card={from,next};if(next?.kind==='lesson')S.i=next.i;clearBody();renderBar();
+ const wrap=el('div',null,'sintro'),card=el('article',null,'card');card.dataset.next=next?next.kind+(next.kind==='lesson'?':'+(next.i+1):''):'none';
+ S.drawLater=null;
+ if(result){card.classList.add('rcard');card.append(resultSection(result,from));}
+ else{const l=S.steps[next.i],head=el('div',null,'head'),chip=el('span',null,'chip '+(LEVELS[l.level]||''));chip.title='Рекомендований рівень оцінювання';chip.append(el('i'),el('span',l.level));head.append(el('div',l.title,'title'),chip);
+  const facts=el('div',null,'facts');facts.textContent=[l.duration?clock(l.duration):null,l.repetitions?l.repetitions+' повторів':null].filter(Boolean).join(' · ');
+  card.append(el('div',lessonLabel(next.i),'eyebrow'),head,el('p',l.summary,'goal'),facts);}
+ const acts=el('div',null,'actions'),button=(text,id,cls,fn)=>{const b=el('button',text,cls);b.type='button';b.id=id;b.onclick=fn;acts.append(b);return b;};
+ let go=null,ring=null,auto=null;
+ if(next){const sec=el('section',null,'nsec');sec.setAttribute('aria-label','Далі');
+  ring=el('div',null,'ring');ring.setAttribute('aria-hidden','true');ring.append(el('b',String(COUNT)));
+  const row=el('div',null,'nrow');if(result){const what=nextLine(next);auto=what.auto;row.append(ring,what.box);}else{auto=el('p',null,'auto');row.append(ring,auto);}
+  sec.append(row);if(next.auto)sec.append(whyRow(next.auto));card.append(sec);
+  if(next.auto?.hold){ring.remove();auto.textContent='Далі · без відліку';}
+  go=button(result?(next.kind==='picker'?'До пісень':next.auto?.hold?'Почати':'Почати зараз'):'Почати урок','resultNow','primary',()=>advanceTo('now'));}
+ if(result&&from){const again=button(from.kind==='lesson'?'Повторити урок '+(from.i+1):'Повторити','resultRepeat','secondary',repeatStep);if(!next)acts.prepend(again);}
+ if(from?.kind==='song'){const songs=button('До пісень','resultSongs',next?'secondary':'primary',()=>toPicker('songs'));if(!next){acts.prepend(songs);go=songs;}}
+ card.append(acts);wrap.append(card);$('sessionBody').append(wrap);
+ if(S.drawLater){S.drawLater();S.drawLater=null;}
+ if(next&&next.kind!=='picker')makeFrame('/song/'+encodeURIComponent(stepFile(next)));   // preloads behind the card, so the countdown hides the load
+ else dropFrame();
+ (go||acts.querySelector('button'))?.focus();
+ if(result){const v=verdict(result);
+  announce(v.head+' '+(from.kind==='lesson'?'Урок '+(from.i+1):'Пісня')+': '+(result.score===null?'без оцінки':result.score+' %')+(delta(result)!==null?', '+signed(delta(result))+' до медіани':'')+'. '
+   +(next?'Далі '+(next.kind==='lesson'?'урок '+(next.i+1):next.kind==='song'?'наступна пісня':'вибір пісні')+(next.auto?', '+autoReason(next.auto):'')+(next.auto?.hold?'. Натисни «Почати», коли будеш готовий.':' за '+COUNT+' секунди.'):'Це остання пісня бібліотеки.'));
+  activity.log('session_result',{kind:from.kind,file:stepFile(from),score:result.score,median:result.median,prev:result.prev,delta:delta(result),full:!!result.full,saved:result.saved!==false,next:next?stepFile(next):null});}
+ if(!next||next.auto?.hold)return;
+ let left=COUNT;const tick=()=>{if(left<=0){advanceTo('countdown');return;}
+  ring.firstChild.textContent=String(left);ring.style.setProperty('--p',Math.round(100*(left-1)/COUNT)+'%');
+  auto.textContent=(result?'Далі · почнеться сам за ':next.kind==='lesson'?'Урок почнеться сам за ':'Почнеться сам за ')+left+' с';left--;later(tick,1000);};
+ getComputedStyle(ring).getPropertyValue('--p');tick();}   // the read settles the full ring first, so the first step animates
+// The card's way on: the countdown ran out or «Почати зараз» was pressed.
+function advanceTo(how){if(S.phase!=='card')return;const {from,next}=S.card;if(!next)return;
+ activity.log('session_next',{from:stepFile(from),to:stepFile(next),how});
+ if(next.kind==='picker'){showPicker();return;}
+ if(next.kind==='lesson'){S.i=next.i;openStep('lesson',null,'resultNow');return;}
+ if(next.auto)S.autoPick={s:next.s,moved:false};
+ S.song=next.s;openStep('song',null,'resultNow');}
+function repeatStep(){if(S.phase!=='card')return;const {from}=S.card;if(!from)return;
+ activity.log('session_next',{from:stepFile(from),to:stepFile(from),how:'repeat'});
+ if(from.kind==='lesson'){S.i=from.i;openStep('lesson','/song/'+encodeURIComponent(stepFile(from)),'resultRepeat');}
+ else{S.song=from.s;openStep('song','/song/'+encodeURIComponent(stepFile(from)),'resultRepeat');}}
+function toPicker(how){S.auto=false;activity.log('session_next',{from:S.phase==='card'?stepFile(S.card.from):S.song?S.song.name:null,to:'picker',how});showPicker();}
+function advance(i){if(i+1<S.steps.length)showCard({next:{kind:'lesson',i:i+1}});else showPicker();}
+function finishLesson(d){const i=S.i,r=resultOf(d);S.results[i]={done:true,match:r.score};
+ showCard({result:r,from:{kind:'lesson',i},next:i+1<S.steps.length?{kind:'lesson',i:i+1}:{kind:'picker'}});}
+function finishSong(d){if(S.auto){autoFinish(d);return;}
+ const s=S.song,k=S.songs.findIndex(x=>x.name===s.name),after=k>=0?S.songs[k+1]:null;
+ showCard({result:resultOf(d),from:{kind:'song',s},next:after?{kind:'song',s:after}:null});}
+// A trainer built before the result existed sends only its match: the card then shows that number and nothing else.
+function resultOf(d){const r=d.result;if(r&&typeof r==='object')return {score:typeof r.score==='number'?r.score:null,full:!!r.full,from:+r.from||0,median:typeof r.median==='number'?r.median:null,prev:typeof r.prev==='number'?r.prev:null,days:Array.isArray(r.days)?r.days.filter(x=>x&&typeof x.value==='number').slice(-6):[],ruler:String(r.ruler||''),saved:r.saved!==false};
+ return {score:typeof d.match==='number'?d.match:null,full:false,from:0,median:null,prev:null,days:[],ruler:'',saved:true,legacy:true};}
+function skipStep(){
+ if(songish()){toPicker('songs');return;}
+ if(!['card','lesson'].includes(S.phase))return;
+ const i=barAt();if(i>=S.steps.length)return;
+ // Skipping a repeat keeps the result the lesson already has.
+ const done=S.results[i]?.done;if(!done)S.results[i]={skipped:true};
+ announce((done?'Повтор уроку '+(i+1)+' пропущено, результат збережено.':'Урок '+(i+1)+' пропущено.')+(i+1<S.steps.length?'':' Обери пісню.'));
+ activity.log('session_next',{from:S.steps[i].html,to:i+1<S.steps.length?S.steps[i+1].html:'picker',how:'skip'});
+ nextPhase('leaving');dropFrame();advance(i);}
+function showPicker(){nextPhase('picker');S.auto=false;dropFrame();clearBody();renderBar();
+ // The queue for «next song» is the order the singer sees here; a library poll later in the session does not reshuffle it.
+ S.songs=librarySongs.slice();
+ const body=$('sessionBody'),box=el('div',null,'spicker');body.classList.add('scroll');
+ if(S.steps.length){box.append(el('div','Розспівку завершено','hero-title'));
+  const sum=el('div',null,'summary');S.steps.forEach((l,k)=>{const r=S.results[k],chip=el('span',null,'chip'+(r?.done?' done':''));chip.append(el('i'),el('span',l.title+' · '+(r?.done?'✓ '+(r.match===null||r.match===undefined?'—':r.match+' %'):'пропущено')));sum.append(chip);});box.append(sum);}
+ const tile=S.songs.length?autopickTile():null;
+ if(tile)box.append(el('h2','Пісня'),tile);
+ const h=el('h2',tile?'Або обери сам':'Обери пісню');h.append(el('span',S.songs.length?String(S.songs.length):'','count'));
+ const grid=el('div',null,'lib songs');
+ if(S.songs.length)for(const s of S.songs)grid.append(songCard(s,true));
+ else grid.append(el('p','У бібліотеці поки немає пісень. Заверши заняття й додай свою пісню на головній сторінці Studio.','empty'));
+ box.append(h,grid);body.append(box);body.scrollTop=0;syncAutopick();
+ const first=box.querySelector('button:not(:disabled)');(first||$('sessionClose')).focus({preventScroll:true});}
+function openSong(s,how='picker'){activity.log('session_next',{from:'picker',to:s.name,how});S.song=s;clearBody();openStep('song','/song/'+encodeURIComponent(s.name));}
+// ── «Обери за мене»: Studio picks the songs, easy first, then harder (docs/design/AUTOPICK.md) ─────────────────────
+// Difficulty D comes from /status (studio/difficulty.py). The singer's own results shift it: D′ = D + k × (baseline −
+// pooled match), capped. The library is cut into four equal steps by D′; a pick is random inside the current step and
+// skips the songs picked lately. A result at or above the usual climbs a step; a lives rewind or 10+ below the usual
+// steps down; a repeat never moves it. Stored in localStorage luma.autopick; the practice history is only read.
+const AUTO={key:'luma.autopick',steps:4,k:.5,cap:20,silent:5,below:10,keep:8,runs:10,minRuns:3,minPool:1500,minFrames:200,fallback:50};
+const median=a=>{if(!a.length)return null;const z=[...a].sort((x,y)=>x-y),h=z.length>>1;return z.length%2?z[h]:(z[h-1]+z[h])/2;};
+const round1=v=>Math.round(v*10)/10;
+// Library songs with a difficulty, one per song hash (a re-imported copy of the same audio is the same song).
+function autoSongs(){const seen=new Set();return librarySongs.filter(s=>!LESSON_FILE.test(s.name)&&Number.isInteger(s.difficulty)&&s.songHash&&!seen.has(s.songHash)&&seen.add(s.songHash));}
+function autoState(){try{const v=JSON.parse(localStorage.getItem(AUTO.key)||'null');if(v&&v.v===1&&Number.isInteger(v.step)&&Array.isArray(v.recent))return {step:v.step,recent:v.recent.filter(h=>typeof h==='string')};}catch(_){}return null;}
+function saveAuto(step,recent){try{localStorage.setItem(AUTO.key,JSON.stringify({v:1,step,recent,at:new Date().toISOString()}));}catch(_){}}
+function remember(recent,hash,n){return [hash,...recent.filter(h=>h!==hash)].slice(0,Math.max(0,Math.min(AUTO.keep,n-1)));}
+const clampStep=(step,top)=>Math.max(1,Math.min(top,step));
+// Where the next start stands: one step below where the last session ended; a second start in the same session keeps it.
+function startStep(top){const st=autoState();if(!st)return {from:null,step:1};return {from:st.step,step:clampStep(S.autoStarted?st.step:st.step-1,top)};}
+function trainerLevel(){try{const l=JSON.parse(localStorage.getItem('luma.trainer.settings')||'{}').level;if(['easy','normal','strict','custom'].includes(l))return l;}catch(_){}return 'normal';}
+// The trainers' practice history, read only. Opening at version 1 with an upgrade that aborts: where there is no base yet,
+// nothing is created (an empty base would stop the trainer's own upgrade from ever running). Any failure means no history.
+function readRuns(){return new Promise(resolve=>{let done=false,req;const end=v=>{if(!done){done=true;resolve(v);}};setTimeout(()=>end([]),3000);
+ try{req=indexedDB.open('luma',1);}catch(_){end([]);return;}
+ req.onupgradeneeded=e=>e.target.transaction.abort();req.onblocked=()=>end([]);req.onerror=e=>{e.preventDefault();end([]);};
+ req.onsuccess=()=>{const db=req.result;try{const get=db.transaction('runs','readonly').objectStore('runs').getAll();get.onsuccess=()=>{db.close();end(get.result||[]);};get.onerror=e=>{e.preventDefault();db.close();end([]);};}catch(_){db.close();end([]);}};});}
+// The usual score (median of the last ten attempts across the library) and each song's pooled match, at the trainer's
+// current level and 1×. Partial attempts count by their own frames: lives mode produces them.
+function autoHistory(runs,songs){const lvl=trainerLevel(),hashes=new Set(songs.map(s=>s.songHash));
+ const ok=runs.filter(r=>r&&hashes.has(r.songHash)&&(r.level===lvl||String(r.level).startsWith(lvl+':'))&&r.speed===1&&typeof r.match==='number'&&r.target>=AUTO.minFrames).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
+ const last=ok.slice(0,AUTO.runs).map(r=>r.match/100),baseline=last.length>=AUTO.minRuns?median(last):AUTO.fallback,pooled=new Map();
+ for(const s of songs){const rs=ok.filter(r=>r.songHash===s.songHash).slice(0,AUTO.runs),target=rs.reduce((a,r)=>a+r.target,0);if(target>=AUTO.minPool)pooled.set(s.songHash,100*rs.reduce((a,r)=>a+r.hit,0)/target);}
+ return {baseline,pooled};}
+function ladder(songs,h){const list=songs.map(s=>{const p=h.pooled.get(s.songHash);return {s,D:s.difficulty,Dp:s.difficulty+(p===undefined?0:AUTO.k*Math.max(-AUTO.cap,Math.min(AUTO.cap,h.baseline-p)))};})
+  .sort((a,b)=>a.Dp-b.Dp||(a.s.songHash<b.s.songHash?-1:a.s.songHash>b.s.songHash?1:0));
+ const n=list.length;list.forEach((x,r)=>x.step=n<AUTO.steps?r+1:Math.floor(AUTO.steps*r/n)+1);return {list,top:Math.min(AUTO.steps,n)};}
+// A random song of the step that was not picked lately and is not the one just sung; with none left, the one picked longest ago.
+function pickIn(lad,step,recent,just){const all=lad.list.filter(x=>x.step===step),fresh=all.filter(x=>!recent.includes(x.s.songHash)&&x.s.songHash!==just);
+ if(fresh.length)return {x:fresh[Math.floor(Math.random()*fresh.length)],pool:fresh.length};
+ const others=all.filter(x=>x.s.songHash!==just),from=others.length?others:all,age=x=>{const i=recent.indexOf(x.s.songHash);return i<0?Infinity:i;};
+ return {x:from.reduce((a,b)=>age(b)>age(a)?b:a),pool:0};}
+function autoMove(r,step,baseline,top){const s=r.score;
+ if(s===null||s<AUTO.silent)return {why:'silent',to:step};   // nobody sang: never walk an empty room through the library
+ if(!r.full)return {why:'lives',to:clampStep(step-1,top)};      // a session sings from 0, so a later start followed a lives rewind
+ if(s>=baseline)return {why:'up',to:clampStep(step+1,top)};
+ if(s<baseline-AUTO.below)return {why:'down',to:clampStep(step-1,top)};
+ return {why:'stay',to:step};}
+async function startAutopick(origin){if(origin==='home'){if(S.open||!autoSongs().length)return;openSession([]);nextPhase('picking');renderBar();}
+ else if(S.phase!=='picker')return;else nextPhase('picking');
+ const gen=S.gen,runs=await readRuns();if(gen!==S.gen||!S.open)return;
+ const songs=autoSongs();if(!songs.length){showPicker();return;}
+ const h=autoHistory(runs,songs),lad=ladder(songs,h),{from,step}=startStep(lad.top),{x,pool}=pickIn(lad,step,autoState()?.recent||[],null);
+ saveAuto(step,remember(autoState()?.recent||[],x.s.songHash,lad.list.length));
+ Object.assign(S,{auto:true,autoStarted:true,autoPick:{s:x.s,moved:false},autoNext:null});
+ activity.log('autopick',{why:'start',from,to:step,songHash:x.s.songHash,D:x.D,Dp:round1(x.Dp),baseline:round1(h.baseline),score:null,pool,origin});
+ openSong(x.s,'autopick');}
+// A picked song was sung to its end: its first result moves the step and picks the next song; a repeat shows that same pick.
+async function autoFinish(d){const s=S.song,r=resultOf(d),pick=S.autoPick,silent=r.score===null||r.score<AUTO.silent;
+ if(pick&&pick.s.name===s.name&&pick.moved&&S.autoNext){showCard({result:r,from:{kind:'song',s,auto:true},next:{kind:'song',s:S.autoNext.s,auto:{...S.autoNext,why:silent?'silent':'repeat',from:S.autoNext.to,hold:silent}}});return;}
+ const gen=S.gen,runs=await readRuns();if(gen!==S.gen||!S.open)return;
+ const songs=autoSongs();if(!songs.length){S.auto=false;showCard({result:r,from:{kind:'song',s},next:null});return;}
+ const h=autoHistory(runs,songs),lad=ladder(songs,h),st=autoState()||{step:1,recent:[]},step=clampStep(st.step,lad.top),mv=autoMove(r,step,h.baseline,lad.top);
+ const {x,pool}=pickIn(lad,mv.to,st.recent,s.songHash);
+ saveAuto(mv.to,remember(st.recent,x.s.songHash,lad.list.length));
+ if(pick&&pick.s.name===s.name&&!silent)pick.moved=true;
+ S.autoNext={s:x.s,why:mv.why,from:step,to:mv.to,top:lad.top,baseline:h.baseline,score:r.score,hold:silent};
+ activity.log('autopick',{why:mv.why,from:step,to:mv.to,songHash:x.s.songHash,D:x.D,Dp:round1(x.Dp),baseline:round1(h.baseline),score:r.score,pool});
+ showCard({result:r,from:{kind:'song',s,auto:true},next:{kind:'song',s:x.s,auto:S.autoNext}});}
+function meter(step,top){const m=el('span',null,'meter');m.setAttribute('aria-hidden','true');for(let k=0;k<top;k++)m.append(el('i',null,k<step?'on':''));return m;}
+function autoReason(a){const b=Math.round(a.baseline),at='ступінь '+a.to+' з '+a.top;
+ return at+' · '+({up:a.score+' % ≥ твоїх звичних '+b+' %',stay:a.score+' % — біля твоїх звичних '+b+' %',down:'нижче звичних '+b+' % більш ніж на '+AUTO.below,lives:'спроба з перемотуванням життів',silent:'голосу майже не було',repeat:'повтор не змінює ступінь'})[a.why];}
+function whyRow(a){const row=el('div',null,'why'),dir=a.to>a.from?'up':a.to<a.from?'down':'same',chip=el('span',null,'chip '+dir);row.dataset.why=a.why;
+ chip.append(el('i'),el('span',dir==='up'?'↑ складніша':dir==='down'?'↓ легша':'= той самий ступінь'));row.append(chip,meter(a.to,a.top),el('span',autoReason(a)));return row;}
+// The tile at the top of the song picker. Its button waits until at least one song has a difficulty.
+function autopickTile(){const tile=el('section',null,'card hero autotile'),copy=el('div',null,'hero-copy');tile.setAttribute('aria-labelledby','autopickTitle');
+ const title=el('div','Обери за мене','hero-title');title.id='autopickTitle';const steps=el('div',null,'steps');steps.id='autopickSteps';
+ copy.append(title,el('p','Studio сам підбере пісню: спершу легші, далі складніші — з огляду на те, як ти їх співаєш.'),steps);
+ const b=el('button','Обери за мене','primary');b.type='button';b.id='autopickStart';b.onclick=()=>startAutopick('picker');tile.append(copy,b);return tile;}
+// Keeps both entries in step with the library and the stored step: hidden without songs, waiting while D is measured.
+function syncAutopick(){const lib=librarySongs.filter(s=>!LESSON_FILE.test(s.name)),songs=autoSongs(),top=Math.max(1,Math.min(AUTO.steps,songs.length)),{from,step}=startStep(top);
+ const fill=(box,text,small)=>{const key=[text,small,step,top].join('|');if(box.dataset.key===key)return;box.dataset.key=key;box.replaceChildren(meter(step,top),el('span',text));if(small)box.append(el('small',small));};
+ const home=$('autopickHome'),homeSteps=$('autopickHomeSteps');home.hidden=homeSteps.hidden=!lib.length;home.disabled=!songs.length;home.textContent=songs.length?'Одразу пісні: обери за мене':'Оцінюємо складність…';
+ if(lib.length)fill(homeSteps,'Обери за мене: ступінь '+step+' з '+top,'без розспівки');
+ const start=$('autopickStart');if(!start||S.phase!=='picker')return;
+ start.disabled=!songs.length;start.textContent=songs.length?'Обери за мене':'Оцінюємо складність…';
+ fill($('autopickSteps'),'Почнемо зі ступеня '+step+' з '+top,from===null?'':'минулого разу — ступінь '+from);}
+// The browser kept the sound or the microphone off: a card over the trainer, with a real button to start.
+function showAutostart(reason){hideAutostart();$('sessionBody').querySelectorAll('.sintro').forEach(n=>n.remove());   // the card that led here may still be fading out
+ const lesson=S.phase==='lesson',wrap=el('div',null,'sintro over'),card=el('article',null,'card');wrap.id='autostartCard';
+ card.append(el('div',lesson?'Урок '+(S.i+1)+' готовий':'Пісня готова','title'),el('p',reason==='mic'?'Мікрофон недоступний: дозволь доступ (значок біля адреси) і натисни ще раз.':reason==='audio'?'Браузер не дав увімкнути звук сам. Натисни — і запис почнеться після короткого відліку.':'Запис не почався сам — причину показано в тренажері. Натисни, щоб спробувати ще раз.','goal'));
+ const acts=el('div',null,'actions'),go=el('button','Почати співати','primary'),own=el('button','Сам натисну «Співати»','secondary');go.type=own.type='button';go.id='autostartBtn';own.id='autostartDismiss';
+ go.onclick=()=>{hideAutostart();askSing(false);};own.onclick=()=>{hideAutostart();S.frame?.focus();};acts.append(go,own);card.append(acts);wrap.append(card);$('sessionBody').append(wrap);go.focus();
+ announce(card.firstChild.textContent+'. Натисни «Почати співати».');}
+function hideAutostart(){$('autostartCard')?.remove();}
+function closeSession(){if(!S.open)return;nextPhase('');S.open=false;S.auto=false;S.autoStarted=false;dropFrame();syncAutopick();
+ const box=$('session');box.classList.add('closing');document.body.classList.remove('locked');document.querySelector('header').inert=document.querySelector('main').inert=false;
+ setTimeout(()=>{if(!S.open){box.hidden=true;box.classList.remove('closing');clearBody();announce('');}},ms(200));
+ $('sessionStart').focus();}
+function leaveSession(){if(history.state&&history.state.lumaSession)history.back();else closeSession();}   // Back and × end the same way
+addEventListener('popstate',()=>{if(S.open)closeSession();});
+addEventListener('message',e=>{const d=e.data;
+ if(e.origin!==location.origin||!S.frame||e.source!==S.frame.contentWindow||!d||typeof d!=='object')return;
+ if(d.type==='luma:autostart'){activity.log('session_autostart',{file:d.file,ok:!!d.ok,reason:d.reason||null,ms:S.asked?Math.round(performance.now()-S.asked):null});
+  if(d.ok)hideAutostart();else if(d.reason!=='busy'&&['lesson','song'].includes(S.phase))showAutostart(d.reason);return;}
+ if(d.type!=='luma:finished')return;
+ if(S.phase==='lesson'&&d.file===S.steps[S.i].html)finishLesson(d);
+ else if(S.phase==='song'&&S.song&&d.file===S.song.name)finishSong(d);});
+$('sessionStart').onclick=startSession;$('autopickHome').onclick=()=>startAutopick('home');$('sessionClose').onclick=leaveSession;$('sessionSkip').onclick=skipStep;
+$('refreshBtn').onclick=refresh;refresh();hashVideo();
+</script></body></html>

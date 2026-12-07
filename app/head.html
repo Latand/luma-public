@@ -1,0 +1,576 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0e15"><title>Luma · {{TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23131823'/%3E%3Cpath d='M8 23Q13 23 15 14T20 21T26 24T32 14' fill='none' stroke='%239fe8d6' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+/* Design tokens shared with Luma Studio (studio/studio.html), so the library and the trainers read as one instrument.
+   Layout rule of the stage: the head, the lyric band and the rail are normal flow items; the canvas is painted behind
+   them and its plot rectangle is measured from those elements, so nothing can ever overlap the piano roll. */
+:root{color-scheme:dark;
+ --bg:#0b0e15;--panel:#111722;--stage:#0e131c;--rail:#0c1018;--sunk:#141c29;--line:#30394d;
+ --text:#e9edf5;--muted:#94a0b3;--dim:#95a3b8;--border:#ffffff10;--hair:#ffffff0d;
+ --mint:#a1eed8;--violet:#b4a2eb;--amber:#d3b88f;--rose:#f3a1b5;--miss:#c9707a;
+ --ink-1:#dde5f1;--ink-2:#b3c0d2;--ink-3:#a3b1c6;
+ --mono:'SFMono-Regular','JetBrains Mono',Consolas,monospace;--sans:'Manrope',Inter,'Segoe UI',system-ui,sans-serif;
+ --r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:14px;
+ --tap:34px;--tap-sm:28px;--gutter:56px;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);min-width:320px;-webkit-font-smoothing:antialiased;overflow:auto}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;background:none;color:inherit;padding:0}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:hover:not(:disabled){filter:brightness(1.13)}
+button:active:not(:disabled){transform:translateY(.5px)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button,input{-webkit-tap-highlight-color:transparent}
+button svg,.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+button[aria-pressed=true]{color:var(--mint);border-color:#a1eed840;background:#a1eed80d}
+::selection{background:#4c4070;color:#fff}
+.app{display:flex;flex-direction:column;height:100dvh;min-height:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+/* ── top bar: matte housing, recedes ── */
+.bar{flex:none;display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:1px solid var(--border);background:var(--rail)}
+.brand{display:flex;gap:9px;align-items:center;font-size:19px;letter-spacing:-.6px;color:#e4ecf6}
+.brand svg{width:24px;height:24px;color:var(--mint)}
+.song{display:flex;align-items:baseline;gap:9px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song b{font-weight:600;font-size:15px;letter-spacing:-.2px}
+.song span{color:var(--ink-3);font-size:13px}
+.song .sep{color:#76839b}
+.song .meta{font:12px var(--mono);color:var(--ink-3)}
+.quality{font-size:12px;border:1px solid #d3b88f38;background:#d3b88f0d;color:var(--amber);border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:8px;padding:0 11px;min-height:var(--tap);white-space:nowrap}
+.quality i{width:6px;height:6px;border-radius:50%;background:var(--amber);flex:none}
+.quality.ok{color:var(--mint);border-color:#a1eed838;background:#a1eed80d}.quality.ok i{background:var(--mint)}
+.spacer{flex:1}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:1.1px;color:var(--ink-3);padding:0 11px;min-height:var(--tap);border:1px solid var(--border);border-radius:var(--r-sm);white-space:nowrap}
+.status i{width:6px;height:6px;border-radius:50%;background:#8493ab;flex:none}
+.status.live{color:var(--mint)}.status.live i{background:var(--mint)}
+.status.rec{color:var(--rose)}.status.rec i{background:var(--rose);animation:blink 1.3s infinite}
+.icon-btn{width:var(--tap);height:var(--tap);min-width:var(--tap);min-height:var(--tap);border:1px solid var(--border);border-radius:var(--r-md);background:#ffffff05;display:inline-grid;place-items:center;flex:none;color:#c9d3e3}
+.icon-btn.sm{width:var(--tap-sm);height:var(--tap-sm);min-width:var(--tap-sm);min-height:var(--tap-sm);border-radius:var(--r-sm)}
+.banner{flex:none;background:#6f463533;border-bottom:1px solid #cd976a4d;padding:9px 18px;font-size:13px;color:#e9c8ab;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner button{color:#f7ddc7;text-decoration:underline;min-height:var(--tap-sm)}
+.banner #dismissError{margin-left:auto;min-width:var(--tap-sm);text-decoration:none;font-size:17px}
+.banner a{color:var(--mint)}
+#latencyHint button{min-height:var(--tap)}#latencyHintLater{margin-left:auto}
+
+/* ── stage: the piano roll is the hero, everything around it is flow, never an overlay ── */
+.stage{flex:1;min-height:420px;position:relative;background:var(--stage);touch-action:none;display:flex;flex-direction:column;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage.scrub{cursor:grab}.stage.scrub:active{cursor:grabbing}
+.stage>:not(canvas){position:relative;z-index:2}
+.stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;padding:14px 18px 0 var(--gutter)}
+.readout{display:flex;align-items:flex-start;gap:16px;min-width:0}
+.big-note{font:300 clamp(40px,4vw,58px)/1 var(--sans);letter-spacing:-.045em;color:#cdf3ea;text-shadow:0 0 34px #a1eed829;font-variant-numeric:tabular-nums;min-width:80px;text-align:center}
+.big-note small{font-size:.45em;letter-spacing:-.02em;color:#a7cbc9}
+.big-note.miss{color:#f0b5bb;text-shadow:none}
+.big-note.empty{color:#7f8da8;text-shadow:none;font-size:clamp(28px,2.4vw,34px);letter-spacing:0}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1.3px;color:var(--ink-3);margin-bottom:3px}
+.voice-meta,.target-meta{font-size:13px;color:var(--ink-1);line-height:1.45;padding-top:4px;min-width:0}
+.voice-meta .freq{font:12px var(--mono);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
+.mic-state{font:12px var(--mono);color:var(--ink-3);margin:8px 0 0;overflow-wrap:anywhere}
+.readout-sep{width:1px;align-self:stretch;background:#ffffff14;flex:none;margin:4px 2px}
+.target-meta b{font:16px var(--mono);font-weight:400;color:#cabcf3;letter-spacing:.5px}
+.deviation{font-size:12px;color:var(--mint);min-height:1.45em}
+.micro-tuner{display:block;width:120px;height:11px;position:relative;margin-top:5px;border-bottom:1px solid #b4a2eb33}
+.micro-tuner:before{content:'';height:11px;border-left:1px solid var(--violet);position:absolute;left:50%;top:0}
+/* --n is the needle's place in the corridor, 0…1; the arithmetic keeps the dot inside the track instead of 3.5 px past its end */
+.micro-tuner i{display:block;width:7px;height:7px;position:absolute;left:calc(3.5px + (100% - 7px)*var(--n,.5));top:4px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px #a1eed866;opacity:0;transform:translateX(-50%);transition:left .08s linear}
+.score{text-align:right;flex:none;max-width:min(330px,40%)}
+.score .lbl{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+.score .pct{font:500 clamp(42px,4.4vw,60px)/1 var(--sans);letter-spacing:-.05em;color:#eaf1fa;font-variant-numeric:tabular-nums}
+.score .pct.good{color:#b7f3e1}
+.score .pct.low{color:#f0b5bb}
+.score .detail{font-size:12px;color:var(--ink-3);margin-top:7px;line-height:1.45;margin-left:auto}
+.meter{width:132px;height:3px;background:#26324a;margin:9px 0 0 auto;border-radius:3px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--mint);transition:width .1s linear}
+
+/* ── lyrics: their own band, always in flow, so they can never sit on the HUD ── */
+.lyric-band{padding:10px 18px 0;text-align:center;pointer-events:none}
+.lyric-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 14px #0b0e15}
+.lyric-line:empty{visibility:hidden}
+.lyric-line:empty::before{content:'\200b'}   /* an empty line keeps its line box: the band, and the plot under it, keep their place */
+.lyric-line.now{font-size:clamp(21px,2.1vw,27px);line-height:1.3;letter-spacing:-.2px;color:var(--ink-2)}
+.lyric-line.now span{transition:color .09s linear}
+.lyric-line.now .past,.lyric-line.now .soon{color:#98a6bc}
+.lyric-line.now .on{color:#f2f8ff;font-weight:600}
+.lyric-line.next{font-size:19px;line-height:1.35;color:#96a4ba;margin-top:4px}
+
+/* Before the first take there is nothing to meter, so the readout gives way to one sentence (the target note keeps its place).
+   When the stage itself is short — a small laptop, a phone — the readout folds into a single line and the second lyric line
+   steps aside, so the piano roll keeps the height instead of the head. The attempt list never decides it: its panel is one
+   height however many attempts it holds. Both flags are set in measureStage(). */
+.invite{margin:0;font-size:clamp(15px,1.4vw,17px);line-height:1.5;color:var(--ink-2);max-width:78ch}
+.invite b{color:#dceaf6;font-weight:600}
+.stage[data-intro="1"] .readout,.stage[data-intro="1"] .score{display:none}
+.stage[data-dense="1"] .stage-head{padding:9px 16px 0 var(--gutter);gap:16px;align-items:center}
+.stage[data-dense="1"] .readout{align-items:center;gap:12px}
+.stage[data-dense="1"] .voice-meta,.stage[data-dense="1"] .target-meta{display:flex;align-items:baseline;gap:2px 9px;padding-top:0;flex-wrap:wrap}
+.stage[data-dense="1"] .kicker,.stage[data-dense="1"] .deviation{margin:0}
+.stage[data-dense="1"] .big-note{font-size:34px;min-width:62px}
+.stage[data-dense="1"] .readout-sep{margin:0}
+.stage[data-dense="1"] .micro-tuner{width:96px;margin:0;align-self:center}
+.stage[data-dense="1"] .score .detail,.stage[data-dense="1"] .meter{display:none}
+.stage[data-dense="1"] .score .pct{font-size:30px}
+.stage[data-dense="1"] .lyric-band{padding:7px 18px 0}
+.stage[data-dense="1"] .lyric-line.now{font-size:20px}
+.stage[data-dense="1"] .lyric-line.next{font-size:17px;margin-top:2px}
+.stage[data-dense="1"] .invite{font-size:15px}
+
+/* ── stage rail: legend on the left, view controls on the right ── */
+.stage-rail{margin-top:auto;display:flex;align-items:center;gap:14px;padding:9px 16px;background:#0b0f17;border-top:1px solid var(--hair);flex-wrap:wrap}
+.legend{display:flex;gap:15px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-3);min-width:0}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span[hidden]{display:none}
+.legend i{width:17px;height:4px;border-radius:3px;background:var(--mint);flex:none}
+.legend i.target{background:#b4a2eb4d;border:1px solid #c6b6f2;height:9px}
+.legend i.draft{height:9px;background:#9a94b422;border:1px dashed #aba5c7}
+.legend i.hit{background:#a1eed899;border:1px solid #c4f9eb;height:9px}
+.legend i.miss{background:#c9707a26;border:1px dashed #dd8f97;height:9px}
+.legend i.dust{height:9px;border-radius:0;background:radial-gradient(circle,#c3d3f2 .9px,transparent 1.1px) 0 0/7px 6px,radial-gradient(circle,#c3d3f2 .9px,transparent 1.1px) 3px 3px/7px 6px;opacity:.6}
+.legend i.scream{height:9px;background:repeating-linear-gradient(90deg,#c3d3f247 0 1.3px,transparent 1.3px 5px) #93a8c41c;border:1px solid #93a8c4a6}
+.legend .glyph{font:12px var(--mono);color:#bff7e8}
+.legend .glyph.x{color:#eea8af}
+.stage-tools{display:flex;align-items:center;gap:9px;margin-left:auto;flex-wrap:wrap}
+.segmented{display:flex;border:1px solid var(--border);border-radius:var(--r-md);padding:3px;gap:3px;background:#0e141ecc}
+.segmented button{padding:0 12px;min-height:var(--tap-sm);border-radius:var(--r-xs);font-size:12px;color:var(--ink-3)}
+.segmented button.active{background:#2b3549;color:#e5ecf7}
+.ghost{font-size:12px;color:var(--ink-2);padding:0 12px;min-height:var(--tap);display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:var(--r-md);background:#ffffff05;white-space:nowrap}
+.ghost.sm{min-height:var(--tap-sm);padding:0 10px}
+.ghost[aria-pressed=true]{color:var(--mint)}
+.scale-control{display:flex;align-items:center;gap:8px;color:var(--ink-3);font-size:12px}
+.scale-control select,.extras select{background:var(--sunk);border:1px solid var(--line);color:#d4dce9;border-radius:var(--r-sm);padding:0 9px;min-height:var(--tap);font-size:12px;max-width:100%}
+.countdown{position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;text-align:center;background:radial-gradient(ellipse at center,#0f1723e0,#0b0f1700 64%);z-index:4}
+/* an overlay over the roll for the two seconds of the count-in: the flow rule above would otherwise put it under the rail */
+.stage>.countdown{position:absolute}
+/* ── «Голова»: the head cut along its midline (docs/design/VOCAL_TRACT_3D.md §5). app.js places it: a column right of the
+   roll from 720 px, an overlay on the sung part of the roll below. Its canvases sit inside its own box, so the render mode
+   of a camera video, which hides every child of the stage that is not a canvas, hides it too. ── */
+.stage>.tract{position:absolute;z-index:3;display:flex;flex-direction:column;background:#0c1018;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.stage>.tract[hidden]{display:none}
+.tract-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px 0 12px;flex:none}
+.tract-title{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tract-body button{padding:0 10px}
+.tract-view{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab}
+.tract-view:active{cursor:grabbing}
+.stage .tract canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage .tract canvas[hidden]{display:none}
+.tract-pick{position:absolute;inset:0;margin:0;display:grid;place-content:center;padding:14px;text-align:center;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.tract-pick[hidden]{display:none}
+.tract-sound{margin:0;padding:0 12px 8px;flex:none;min-height:calc(3em + 8px);font:12px/1.5 var(--mono);color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+.tract[data-picked="0"] .tract-sound{display:none}
+.tract-close{font-size:20px;line-height:1}
+.tract-close[hidden]{display:none}
+.tract[data-mode=overlay]{background:linear-gradient(#0c1018c4,#0c1018ee);border-radius:var(--r-md)}
+.tract[data-mode=overlay] .tract-title{display:none}
+.tract[data-mode=overlay][data-picked="1"]:not([data-big="1"]) .tract-head{display:none}
+.tract[data-mode=overlay] .tract-head{padding:5px 5px 0}
+.tract[data-mode=overlay]:not([data-big="1"]) .tract-body{flex-direction:column;width:100%}
+.tract[data-mode=overlay] .tract-sound{padding:0 6px 4px;font-size:11px}
+/* the small overlay's caption keeps a band two lines high under the picture (the picture does not change size between
+   words), and a single line stands in its middle: as far from the picture as from the overlay's edge (the band's gap
+   at the bottom is a margin, so a third line is clipped whole) */
+.tract[data-mode=overlay][data-picked="1"]:not([data-big="1"]) .tract-sound{white-space:pre-line;line-height:1.35;height:calc(2.7em + 2px);min-height:0;padding:2px 6px 0;margin-bottom:2px;display:flex;flex-direction:column;justify-content:safe center;overflow:hidden;overflow-wrap:anywhere}
+.tract[data-mode=overlay][data-big="1"]{background:#0c1018;border-width:0 0 1px;border-radius:0}
+.tract[data-mode=overlay][data-big="1"] .tract-head{padding:13px 13px 0}
+.tract[data-mode=overlay][data-big="1"] .tract-sound{padding:0 14px 8px}
+.tract[data-mode=overlay] .tract-pick{padding:4px;font-size:12px;line-height:1.3}
+.tract[data-mode=overlay]:not([data-big="1"]) .tract-pick-more{display:none}
+.tract[data-mode=overlay][data-picked="0"]{background:#0c1018}
+/* before a choice the small overlay holds the two buttons and the prompt as one block, centred top to bottom */
+.tract[data-mode=overlay][data-picked="0"]:not([data-big="1"]){justify-content:center}
+.tract[data-mode=overlay][data-picked="0"]:not([data-big="1"]) .tract-view{flex:none}
+.tract[data-mode=overlay][data-picked="0"]:not([data-big="1"]) .tract-pick{position:static}
+.tract-tag{position:absolute;right:4px;bottom:4px;margin:0;padding:0 5px;border-radius:var(--r-xs);background:#0c1018d9;font-size:11px;line-height:18px;color:var(--ink-1);pointer-events:none;z-index:1}
+.tract-tag[hidden]{display:none}
+/* the small overlay's enlarge mark, in its top right corner (in front of the forehead, where the picture is empty, above
+   the nose's tip): a tap there, or anywhere on the overlay while idle, enlarges it, and the enlarged head's header holds
+   «Чоловік · Жінка» */
+.tract-grow{position:absolute;top:2px;right:2px;width:24px;height:24px;display:grid;place-items:center;border:1px solid #ffffff1c;border-radius:var(--r-xs);background:#0c1018e6;color:var(--ink-1);z-index:1}
+.tract-grow svg{width:13px;height:13px}
+.tract-grow[hidden]{display:none}
+/* while singing the small overlay holds the picture and the sounds alone: the body was chosen before the take, and the
+   enlarged view opens only while idle */
+.tract[data-sing="1"] :is(.tract-tag,.tract-grow){display:none}
+/* drawn in toward a corner, clear of the notes just sung, the overlay is too small for the tag beside the picture, and the
+   enlarge mark leaves the forehead (where it would lie on the nose) for the room in front of the neck, under the lips and
+   the breath (tract3d.js placeMark()); where the picture is too short for it there, it hangs into the caption's band and
+   the band's line stands under it */
+.tract[data-small="1"] .tract-tag{display:none}
+.tract[data-small="1"] .tract-grow{top:var(--tract-grow-top,4px)}
+.tract[data-mode=overlay][data-small="1"][data-picked="1"]:not([data-big="1"]) .tract-sound{padding-top:max(2px,calc(2 * var(--tract-hang,0px) - 1.35em))}
+/* a short column (after a take, a low window), where the whole head would be a thumbnail: the mouth to the larynx takes
+   the panel's whole height on the right, the title, the choice and the caption stand in a column on its left */
+.tract[data-mode=column][data-shape=wide]{display:grid;grid-template-columns:minmax(0,1fr) var(--tract-pic,60%);grid-template-rows:auto minmax(0,1fr)}
+.tract[data-shape=wide] .tract-head{grid-area:1/1;flex-direction:column;align-items:flex-start;gap:8px;padding:9px 0 0 12px;min-width:0}
+.tract[data-shape=wide] .tract-body{flex-direction:column}
+.tract[data-shape=wide] .tract-view{grid-area:1/2/3/3}
+.tract[data-shape=wide] .tract-sound{grid-area:2/1;align-self:end;padding:0 4px 8px 12px;min-height:0}
+/* before a choice the column asks once: the prompt, and under it the two buttons as the panel's one action */
+.tract[data-mode=column][data-picked="0"]{justify-content:center}
+.tract[data-mode=column][data-picked="0"] .tract-view{flex:none;order:1;cursor:default}
+.tract[data-mode=column][data-picked="0"] .tract-pick{position:static;padding:0 14px}
+.tract[data-mode=column][data-picked="0"] .tract-head{order:2;justify-content:center;padding:14px 12px 0}
+.tract[data-mode=column][data-picked="0"] .tract-title{position:absolute;top:9px;left:12px}
+.tract[data-mode=column][data-picked="0"] .tract-body button{min-height:38px;padding:0 18px;font-size:13px;color:var(--ink-1)}
+/* a toast on a phone sits over the bottom of the roll, where the small overlay stands (unless it stands at the top): its
+   words step aside meanwhile */
+body:has(#toast.show) .tract[data-mode=overlay]:not([data-big="1"]):not([data-spot=high]) :is(.tract-pick,.tract-tag,.tract-sound){visibility:hidden}
+/* ...and before a choice the small overlay steps aside until the toast goes: the toast covers its lowest 50 to 65 px,
+   and the two buttons do not fit above that */
+body:has(#toast.show) .stage>.tract[data-mode=overlay][data-picked="0"]:not([data-big="1"]):not([data-spot=high]){display:none}
+/* enlarged, its caption lies at the plot's bottom, where the toast stands: it steps aside too */
+body:has(#toast.show) .tract[data-big="1"] .tract-sound{visibility:hidden}
+.countdown b{font:300 72px/1.15 var(--mono);color:var(--mint);letter-spacing:-.03em}
+.countdown span{font-size:13px;color:#c8d8dc}
+
+/* ── transport: one bar, primary action first, secondary controls recede to the right ── */
+.transport{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);background:var(--rail);flex-wrap:wrap}
+.primary{min-height:40px;border-radius:var(--r-md);background:#c9bbed;color:#211a30;font-size:13px;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.primary.recording{background:#3b2736;color:#ffdae3;border:1px solid #f3a1b552}
+.secondary{min-height:38px;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#c8d2e2;padding:0 14px;border:1px solid #ffffff1c;border-radius:var(--r-md);background:#ffffff05;white-space:nowrap}
+.time{font:13px var(--mono);font-variant-numeric:tabular-nums;color:#c4cede;white-space:nowrap}
+.time small{font-size:12px;color:var(--ink-3)}
+.divider{width:1px;align-self:stretch;min-height:26px;background:#ffffff14;flex:none}
+.review{display:flex;align-items:center;gap:5px;padding:3px 5px 3px 12px;border:1px solid #a1eed833;border-radius:var(--r-md);background:#a1eed80a;font-size:12px;color:#c3d6d2;white-space:nowrap}
+.review b{font:13px var(--mono);font-weight:400;color:var(--mint);margin-right:4px}
+.review .icon-btn{border:0;background:none;border-radius:var(--r-sm)}
+.review .cnt{font:12px var(--mono);color:var(--ink-3);margin:0 3px}
+.extras{display:flex;gap:9px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.next-level{font-size:12px;color:var(--ink-3)}
+.compact{width:auto;padding:0 11px;gap:7px;display:inline-flex;font-size:12px;color:var(--ink-2)}
+
+/* ── strip: waveform, A–B region ── */
+.strip{flex:none;display:flex;gap:12px;align-items:center;padding:8px 16px 10px;background:var(--rail);border-top:1px solid var(--hair);flex-wrap:wrap}
+.timeline{flex:1 0 100%;order:-1;position:relative;height:52px;cursor:pointer;touch-action:none;min-width:0;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--hair)}
+.range-actions{display:flex;gap:8px;flex-wrap:wrap}
+.timeline canvas{display:block;width:100%;height:100%}
+.strip-meta{font:12px var(--mono);color:var(--ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip-meta.on{color:#c6b8f2}
+
+/* ── attempts ── */
+/* The list has a height of its own. Open on «Спроби», the panel is as tall with one attempt as with fifty — about one and a
+   half cards, so the next one peeks out — and the list scrolls inside it: a long practice never takes the notes' height.
+   With no attempt in the tab it is only as tall as its one line of text. */
+.takes{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--border);background:#0a0e15;max-height:38vh;min-height:0}
+.takes[data-open="1"][data-tab="takes"]:not([data-empty="1"]){height:clamp(112px,15vh,190px)}
+.takes[data-tab="progress"]{max-height:44vh}
+.takes-head{display:flex;align-items:center;gap:12px;padding:7px 16px;font-size:12px;letter-spacing:1.2px;color:var(--ink-3);flex:none}
+.takes-head #takesToggle{display:flex;align-items:center;gap:9px;color:inherit;font-size:inherit;letter-spacing:inherit;min-height:var(--tap-sm)}
+.takes-head .chev{transition:transform .2s var(--ease)}
+.takes[data-open="0"] .chev{transform:rotate(-90deg)}
+.takes[data-open="0"] .takes-list,.takes[data-open="0"] .progress-panel{display:none}
+.takes-head .hint{margin-left:auto;font-size:12px;letter-spacing:0;color:var(--ink-3)}
+.takes-list{overflow:auto;padding:0 10px 10px;min-height:0}
+.take{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px;border-radius:var(--r-md);border:1px solid transparent;box-shadow:inset 0 -1px 0 var(--hair)}
+.takes-list .take:last-child{box-shadow:none}
+.take:hover{background:#ffffff05}
+.take.current{border-color:#a1eed83b;background:#a1eed80a;box-shadow:none}
+.take .play{width:34px;height:34px;display:grid;place-items:center;border:1px solid #a1eed840;border-radius:50%;color:var(--mint)}
+.take-title{font-size:13px;color:#d6deed;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:100%;min-height:var(--tap-sm)}
+.take-title small{color:var(--ink-3);font-size:12px;margin-left:8px}
+.take-stats{display:flex;gap:16px;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.take-stats strong{font:13px var(--mono);font-weight:400;color:#dae9e4;margin-right:4px}
+.take-stats .none{color:var(--ink-3)}
+.takes-empty{margin:10px 8px 4px;font-size:13px;color:var(--ink-3)}
+.take-actions{display:flex;gap:6px;align-items:center}
+.take-actions button{font-size:12px;padding:0 10px;min-width:var(--tap-sm);min-height:var(--tap-sm);border-radius:var(--r-sm);border:1px solid var(--border);color:#bfcadb;background:#ffffff05}
+/* ↓ and × recede: export is there when asked for, and the formats unfold beside it */
+.take-actions>button{border-color:transparent;background:none;color:var(--ink-3);padding:0}
+.take-actions>button:hover:not(:disabled){border-color:var(--border)}
+.take-export{display:inline-grid;place-items:center}.take-export svg{width:16px;height:16px}
+.take-export[aria-expanded=true]{color:var(--mint)}
+.take-files{display:flex;gap:6px}
+.take-stats .rec-delta{color:var(--ink-3)}
+.take-stats .rec-delta.up{color:var(--mint)}
+.take-stats .rec-delta.down{color:#e3a3ab}
+
+/* ── progress: the trend, the weak phrases and where the history lives ── */
+.takes-head .tabs{padding:2px;gap:2px}
+.takes-head .tabs button{padding:0 12px;min-height:var(--tap-sm);border-radius:var(--r-xs);font-size:12px;letter-spacing:.6px;color:var(--ink-3)}
+.takes-head .tabs button[aria-selected=true]{background:#2b3549;color:#e5ecf7}
+.progress-panel{overflow:auto;padding:4px 16px 14px;min-height:0}
+.prog-nums{display:flex;gap:26px;flex-wrap:wrap;padding:8px 0 2px}
+.prog-num{display:flex;flex-direction:column;gap:2px;min-width:76px}
+.prog-num b{font:400 24px/1.1 var(--mono);color:#e6eef8;font-variant-numeric:tabular-nums}
+.prog-num span{font-size:12px;color:var(--ink-3)}
+.prog-ruler{margin:6px 0 0;font:12px var(--mono);color:var(--ink-3)}
+.prog-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.prog-head h3{margin:0;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.progress-panel>h3{margin:18px 0 6px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.prog-trend{display:block;width:100%;max-width:620px;height:70px;margin-top:8px;background:#080d16;border:1px solid var(--hair);border-radius:var(--r-md)}
+.prog-note{margin:7px 0 0;font-size:12px;line-height:1.6;color:var(--ink-3);max-width:78ch}
+.prog-rows{display:flex;flex-direction:column;gap:3px;max-width:620px}
+.prog-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;max-width:980px;margin-top:8px}
+.prog-col{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 2px 4px;border-radius:var(--r-sm);color:var(--ink-2);min-width:0}
+.prog-col:hover:not(:disabled){background:#ffffff07}
+.prog-col[aria-pressed=true]{background:#a1eed80d;box-shadow:inset 0 0 0 1px #a1eed840}
+.prog-col .n{font:12px/1.2 var(--mono);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.prog-col .col{position:relative;display:block;width:14px;height:34px;border-radius:4px;background:#1b2434}
+.prog-col .fill{position:absolute;left:0;right:0;bottom:0;border-radius:4px;background:#7f8fa8}
+.prog-col .fill.good,.prog-legend i.good{background:var(--mint)}
+.prog-col .fill.low{background:#d99aa2}
+.prog-col .col.none,.prog-legend i.none{background:none;border:1px dashed var(--line)}
+.prog-col .col.short,.prog-legend i.short{background:repeating-linear-gradient(135deg,#1b2434 0 3px,var(--line) 3px 6px)}
+/* a wordless phrase is no box to fill: a bare rule where the column would stand, its number and dash stepped back */
+.prog-col .col.wordless,.prog-legend i.wordless{background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat;border:0;border-radius:0}
+.prog-col.wordless .n,.prog-col.wordless .v{opacity:.5}
+.prog-col .mark{position:absolute;left:-3px;right:-3px;height:2px;margin-bottom:-1px;background:#e6edf8;border-radius:1px}
+.prog-col .v{font:12px/1.2 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the stage legend folds away on phones; this one is the only key to the phrase columns, so it stays */
+.progress-panel .prog-legend{display:flex;margin-top:6px;max-width:980px}
+.prog-legend i{width:10px;height:10px;border-radius:2px}
+.prog-legend i.mark{height:2px;background:#e6edf8}
+.prog-detail{min-height:1.6em}
+.prog-ex{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 6px;border-radius:var(--r-sm);max-width:620px}
+.prog-ex .nm{font-size:12px;color:var(--ink-2);flex:1 1 150px;min-width:0}
+.prog-ex .lamp{font:12px var(--mono);color:var(--ink-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:3px 9px;white-space:nowrap}
+.prog-ex .lamp.on{color:#0d2620;background:var(--mint);border-color:var(--mint)}
+.prog-ex .lamp.empty{color:#8391a6}
+.prog-foot{border-top:1px solid var(--hair);margin-top:16px;padding-top:10px}
+.prog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+
+/* ── dialogs ── */
+dialog{max-width:min(580px,calc(100vw - 28px));width:580px;padding:0;color:var(--text);background:var(--panel);border:1px solid #2f394e;border-radius:16px;max-height:calc(100dvh - 36px);overflow:auto;box-shadow:0 28px 90px #00000085}
+dialog::backdrop{background:#050911cc}
+.dialog-body{padding:24px 26px}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.dialog-head h2{font-size:20px;font-weight:500;margin:0;letter-spacing:-.4px}
+.field{margin:18px 0}
+.field label,.field .label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#c9d4e2;margin-bottom:8px;gap:20px}
+.field p,dialog p{font-size:13px;line-height:1.7;color:var(--ink-3);margin:9px 0}
+.field small{color:var(--ink-3);font-size:12px}
+.field output{font:12px var(--mono);color:var(--mint)}
+.field input[type=number]{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text);padding:9px 11px;font-size:13px}
+.field input[type=number]:focus{border-color:#5d7195}
+.select,.field select{width:100%;background:var(--sunk);border:1px solid var(--line);color:#d4dce9;border-radius:var(--r-sm);padding:10px;font-size:13px}
+.row{display:flex;gap:16px}
+.latency-calc{margin-top:0}.latency-calc #latencyMain{color:var(--text)}.latency-calc small{display:block}
+.latency-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;scroll-margin-bottom:16px}.row>*{flex:1;min-width:0}
+.field input[type=range]{width:100%;accent-color:var(--mint);height:4px;margin:12px 0;cursor:pointer}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#c5cfde}
+.check input{accent-color:var(--mint);margin-top:4px;width:16px;height:16px;flex:none}
+.dialog-foot{border-top:1px solid var(--border);margin-top:22px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.dialog-foot .primary{min-height:38px}
+.quality-note{padding:12px 14px;border:1px solid #d3b88f33;border-radius:var(--r-md);background:#d3b88f08;font-size:12px;color:#d2bb9e;line-height:1.7}
+.diag{white-space:pre-line;font:12px/1.7 var(--mono);color:var(--ink-3);padding:13px;background:#080d16;border-radius:var(--r-md);margin-top:16px}
+.help-code{font:12px/1.6 var(--mono);padding:11px 14px;background:#080d16;border-radius:var(--r-md);overflow:auto;color:#c5d0e1}
+.subtle-btn{font-size:12px;color:var(--ink-3);padding:0 2px;min-height:var(--tap-sm);text-align:left}
+.note-controls{display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0}
+.note-controls output{font:26px var(--mono);color:#cabcf3;min-width:92px;text-align:center}
+.note-controls button{font:13px var(--mono);border:1px solid #b4a2eb42;border-radius:var(--r-sm);padding:0 12px;min-height:var(--tap);background:#ffffff05}
+dialog h3{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3);margin:22px 0 6px;font-weight:600}
+dialog summary{cursor:pointer;padding:9px 0;color:var(--ink-3);font-size:13px}
+dialog details{font-size:13px;color:var(--ink-3)}
+.phrase-nav{display:flex;gap:8px;align-items:center;min-width:0}
+.phrase-nav .select{flex:1;min-width:0}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,16px);max-width:calc(100vw - 30px);width:max-content;background:#1c2534;border:1px solid #3d4b63;border-radius:var(--r-lg);padding:12px 18px;font-size:13px;box-shadow:0 16px 44px #00000078;opacity:0;pointer-events:none;transition:opacity .22s var(--ease),transform .22s var(--ease);z-index:100}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes blink{50%{opacity:.32}}
+/* ── lives mode: hearts under the match, a lost one burns (app/burn.js) and keeps its outline; reduced motion keeps only the end states ── */
+.lives{display:flex;gap:3px;justify-content:flex-end;margin-top:6px}
+.life{position:relative;width:14px;height:14px;flex:none}
+.life svg{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.6}
+.life .shell{fill:none;stroke:#76839b}
+.life .full{fill:var(--rose);stroke:var(--rose);transform-origin:50% 60%}
+.life.lost .full{opacity:0}
+.lives.refill .life .full{animation:lifeRefill .45s var(--ease) backwards;animation-delay:calc(var(--i)*45ms + var(--wait,0ms))}
+.life-burn{position:absolute;z-index:3;pointer-events:none}
+@keyframes lifeRefill{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
+.lives-notice{margin:0 0 6px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.lives-notice strong{font:600 22px/1.2 var(--sans);color:var(--rose);letter-spacing:-.2px}
+.lives-notice small{font-size:13px;color:#c8d8dc}
+.lives-notice.show{animation:noticeIn .5s var(--ease)}
+@keyframes noticeIn{0%{opacity:0;transform:translateY(10px) scale(.94)}100%{opacity:1;transform:none}}
+/* ── camera video (docs/design/CAMERA_VIDEO_BUILD_BRIEF.md §6.2): the switch with a mirrored framing preview, the badge while
+   a sitting records, «Відео» on an attempt's card ── */
+/* the row and its description sit as in «Записувати голос у WAV»: a flex box keeps the p's top margin from collapsing into
+   the label's 8 px, so the p gets the 1 px that makes the same 9 px */
+.cam-body{display:flex;gap:16px;align-items:flex-start}.cam-body p{flex:1;min-width:0;margin-top:1px}
+.cam-preview{width:120px;height:120px;flex:none;border-radius:50%;overflow:hidden;border:2px solid #a1eed855;background:var(--sunk)}
+.cam-preview video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camState{margin-top:4px}#camState.warn{color:var(--amber)}
+.take-actions>.take-video{display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-color:var(--border);background:#ffffff05;color:#bfcadb}
+.take-video svg{width:16px;height:16px}
+/* render mode: Studio's headless render of the game layer; only the stage canvas, pinned to the 1920×1080 frame */
+html[data-render] body{overflow:hidden}
+html[data-render] .app>:not(#chartWrap),html[data-render] #chartWrap>:not(canvas),html[data-render] dialog,html[data-render] .toast{display:none!important}
+html[data-render] #chartWrap{position:fixed;inset:0;width:1920px;height:1080px;min-height:0;flex:none}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}button:active:not(:disabled){transform:none}}
+
+/* ── narrower desktops ── */
+@media(max-width:1100px){.score{max-width:min(270px,38%)}.voice-meta .freq{max-width:20ch}}
+@media(max-width:900px){.song .meta{display:none}.readout{gap:12px}.big-note{min-width:66px}.micro-tuner{width:96px}}
+
+/* ── phones: the lyric band takes a full row, every target grows to 40 px ── */
+@media(max-width:720px){
+ :root{--tap:44px;--tap-sm:40px;--gutter:12px}
+ .app{height:auto;min-height:100dvh}
+ .bar{padding:8px 12px;gap:8px 10px;flex-wrap:wrap}
+ .brand{font-size:17px}.brand svg{width:21px;height:21px}
+ .song{order:3;flex:1 1 50%;min-width:0}.song b{max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+ .quality{order:4;margin-left:auto}.status{display:none}.status.cam-badge{display:inline-flex;padding:0 9px}
+ .cam-body{flex-direction:column;align-items:stretch;gap:0}.cam-preview{align-self:center;margin:4px 0}
+ .cam-field .check{padding:11px 0;margin:-11px 0 -3px}/* a 44 px target whose padding the margins take back: the text sits where the WAV row's does */
+ .stage{flex:none;height:var(--stage-h,560px);min-height:min(62dvh,330px)}
+ .stage-head,.stage[data-dense="1"] .stage-head{padding:9px 12px 0;gap:6px 12px;flex-wrap:wrap;align-items:center}
+ .readout{width:100%;flex-wrap:wrap;gap:2px 12px}
+ .readout-sep{display:none}
+ .big-note,.stage[data-dense="1"] .big-note{font-size:36px;min-width:54px}
+ .voice-meta,.target-meta{font-size:12px;padding-top:0}
+ .voice-meta .freq{display:none}
+ .target-meta,.stage[data-dense="1"] .target-meta{display:flex;align-items:center;gap:2px 9px;flex-wrap:wrap}
+ .micro-tuner{width:84px;margin:0}
+ .score{max-width:none;display:flex;align-items:baseline;gap:9px;text-align:left}
+ .score .lbl{margin:0}
+ .score .pct,.stage[data-dense="1"] .score .pct{font-size:30px}
+ .score .detail,.meter{display:none}
+ .score{flex:0 1 auto;flex-wrap:wrap;row-gap:5px}
+ .lives{flex:1 0 100%;justify-content:flex-start;margin:0;gap:2px}
+ .life{width:13px;height:13px}
+ .invite,.stage[data-dense="1"] .invite{font-size:15px;max-width:none}
+ .scale-control>span{display:none}
+ .scale-control select{max-width:104px}
+ .lyric-band,.stage[data-dense="1"] .lyric-band{padding:9px 12px 0;text-align:left}
+ .lyric-line.now,.stage[data-dense="1"] .lyric-line.now{font-size:21px;color:#c8d4e4;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.6em}
+ .lyric-line.next,.stage[data-dense="1"] .lyric-line.next{font-size:18px;margin-top:3px}
+ .stage-rail{padding:7px 12px;gap:8px}
+ .legend{display:none}
+ .stage-tools{margin-left:auto;gap:7px;justify-content:flex-end;min-width:0}
+ .stage-rail .ghost,.stage-rail select,.segmented button{min-height:var(--tap-sm)}
+ .stage-tools .ghost{padding:0 9px}
+ .stage-tools .segmented button{padding:0 10px}
+ .scale-control{gap:6px}
+ .countdown b{font-size:56px}
+ .transport{padding:10px 12px;gap:8px}
+ .primary{min-height:48px;padding:0 16px}
+ .secondary{min-height:44px}
+ .divider{display:none}
+ .review{width:100%;justify-content:space-between;order:5;padding:4px 6px 4px 12px}
+ .extras{margin-left:0;width:100%}
+ .strip{padding:8px 12px 10px}
+ .timeline{height:58px}
+ #qualityCoverage{display:none}
+ .takes,.takes[data-open="1"][data-tab="takes"]:not([data-empty="1"]){max-height:none;height:auto}
+ .takes-head{padding:7px 12px;flex-wrap:wrap}
+ .takes-head .hint{margin-left:0;width:100%}
+ .takes-list{max-height:min(56dvh,440px)}
+ .take{grid-template-columns:40px minmax(0,1fr);gap:8px 10px}
+ .take .play{width:40px;height:40px}
+ .take-title{white-space:normal}
+ .take-stats{grid-column:2;flex-wrap:wrap;white-space:normal;gap:6px 14px}
+ .take-actions{grid-column:2;flex-wrap:wrap}
+ .takes-head .tabs{order:-1}
+ .progress-panel{overflow:visible;padding:4px 12px 14px}
+ .prog-nums{gap:14px 22px}
+ .dialog-body{padding:18px}
+ .row{flex-direction:column;gap:0}
+}
+
+/* ── the narrowest phones: the rail keeps one row by giving up the scale picker, not by clipping ── */
+/* the rail keeps the rows it had before «Голова» joined «Слова»: below 1100 px its items sit closer, and on a phone the
+   scale's select is a little narrower */
+@media(min-width:721px) and (max-width:1099px){.stage-rail{column-gap:10px}.legend{column-gap:7px}.stage-tools{column-gap:6px}.stage-tools .ghost{padding:0 8px}}
+@media(max-width:720px){.stage-rail .stage-tools{gap:3px}.stage-tools .ghost{padding:0 5px}.stage-tools .segmented button{padding:0 7px}.scale-control select{max-width:94px;padding:0 4px}}
+@media(max-width:380px){.scale-control{display:none}.stage-tools .ghost{padding:0 8px}}
+
+/* ── phone held sideways: little height, so the readout loses its second rank ── */
+@media(max-height:560px) and (min-width:721px){
+ .app{height:auto;min-height:100dvh}
+ .bar{padding:6px 14px;gap:10px}
+ .stage{flex:none;height:var(--stage-h,300px);min-height:200px}
+ .stage-head,.stage[data-dense="1"] .stage-head{padding:5px 16px 0 var(--gutter);gap:14px}
+ .big-note,.stage[data-dense="1"] .big-note{font-size:28px;min-width:54px}
+ .voice-meta .freq,.score .detail,.meter{display:none}
+ .score .pct,.stage[data-dense="1"] .score .pct{font-size:26px}
+ .micro-tuner{width:84px;margin:0}
+ .invite,.stage[data-dense="1"] .invite{font-size:13px;max-width:none}
+ .lyric-band,.stage[data-dense="1"] .lyric-band{padding:5px 16px 0}
+ .lyric-line.now,.stage[data-dense="1"] .lyric-line.now{font-size:16px}
+ .lyric-line.next{display:none}
+ .stage-rail{padding:4px 14px;gap:8px}
+ .legend{display:none}
+ .stage-rail .ghost,.stage-rail select,.segmented button{min-height:var(--tap-sm)}
+ .stage-rail .segmented{padding:2px}
+ .scale-control>span{display:none}
+ .scale-control select{max-width:112px}
+ .transport{padding:6px 14px}
+ .primary{min-height:36px}
+ .secondary{min-height:34px}
+ .timeline{height:40px}
+ .takes{max-height:30vh}
+}
+
+/* VR (app/xr.js): the headset draws the panel itself; on a desktop emulator the views show over the page */
+#xrView{display:none}
+body.in-xr #xrView{display:block;position:fixed;inset:0;width:100vw;height:100vh;z-index:60;background:#000}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol><symbol id="i-loop" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M4 10V7h16M8 21l-4-4 4-4m12 1v3H4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol><symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13" width="4" height="8" rx="2"/><rect x="17" y="13" width="4" height="8" rx="2"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4"/></symbol><symbol id="i-vr" viewBox="0 0 24 24"><path d="M4 7.5h16a1.5 1.5 0 0 1 1.5 1.5v6.5a2 2 0 0 1-2 2h-4.3l-1.9-2.6h-2.6l-1.9 2.6H4.5a2 2 0 0 1-2-2V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.1"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-skipl" viewBox="0 0 24 24"><path d="M17 6 9 12l8 6zM6 6v12"/></symbol><symbol id="i-skipr" viewBox="0 0 24 24"><path d="M7 6l8 6-8 6zM18 6v12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.6-4.7-9.4-9.4C1.4 7.9 3.5 4.3 7.1 4.3c2.1 0 3.6 1.2 4.9 3 1.3-1.8 2.8-3 4.9-3 3.6 0 5.7 3.6 4.5 6.8-1.8 4.7-9.4 9.4-9.4 9.4z"/></symbol><symbol id="i-mix" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="18" cy="16" r="2" fill="currentColor"/></symbol>
+</defs></svg>
+<div class="app">
+<header class="bar"><div class="brand"><svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 22c5 0 4-14 8-14s3 19 7 19 3-13 7-13 3 5 5 5" stroke="currentColor" stroke-width="1.8"/></svg>luma</div>
+<div class="song"><b id="songTitle">{{TITLE}}</b><span class="sep">·</span><span id="artistName">{{ARTIST}}</span><span class="meta" id="songMeta"></span></div>
+<button class="quality" id="qualityBtn" title="Наскільки точна ціль"><i></i><span id="qualityPill">Чернетка мелодії</span></button>
+<div class="spacer"></div>
+<div class="status" id="status"><i></i><span id="statusText">ГОТОВО ДО СПІВУ</span></div>
+<div class="status rec cam-badge" id="camBadge" role="status" title="Камера записує цю спробу для відео в Studio" hidden><i></i><span>ВІДЕО</span></div>
+<button class="icon-btn" id="importBtn" title="Інша пісня · імпорт пакета або цілі" aria-label="Інша пісня"><svg><use href="#i-import"/></svg></button>
+<button class="icon-btn" id="xrBtn" hidden title="Співати в шоломі: VR з видом кімнати" aria-label="VR у шоломі"><svg><use href="#i-vr"/></svg></button><button class="icon-btn" id="helpBtn" title="Як тренуватися" aria-label="Як тренуватися"><svg><use href="#i-info"/></svg></button>
+<button class="icon-btn" id="settingsBtn" title="Налаштування" aria-label="Налаштування"><svg><use href="#i-settings"/></svg></button></header>
+<div class="banner" id="errorBanner" hidden role="alert"><span id="errorText"></span><button id="errorSettings">Налаштувати мікрофон</button><a id="studioLink" href="http://127.0.0.1:8792/" target="_blank" rel="noopener" hidden>Відкрити Studio</a><button id="dismissError" aria-label="Закрити помилку">×</button></div>
+<main class="stage" id="chartWrap"><canvas id="chart" aria-label="Мелодія-ціль, слова пісні і твій голос. Ліворуч — минуле, праворуч — наступні ноти." role="img"></canvas>
+<div class="tract" id="tract" hidden><div class="tract-head"><span class="tract-title">Як співати</span><div class="segmented tract-body" role="group" aria-label="Голова: чоловік чи жінка"><button type="button" id="tractMale" data-body="male" aria-pressed="false">Чоловік</button><button type="button" id="tractFemale" data-body="female" aria-pressed="false">Жінка</button></div><button type="button" class="icon-btn tract-close" id="tractClose" aria-label="Зменшити голову" title="Зменшити (Esc)" hidden>×</button></div><div class="tract-view" id="tractView" role="img" aria-label="Голова в розрізі збоку: як мають стояти язик, щелепа, губи й м’яке піднебіння і куди йде повітря для поточного звуку"><canvas class="tract-gl" aria-hidden="true"></canvas><canvas class="tract-2d" aria-hidden="true"></canvas><p class="tract-pick" id="tractPick"><span>Обери голову<span class="tract-pick-more"> — покажу, як співати кожен звук</span></span></p><button type="button" class="tract-grow" id="tractGrow" hidden title="Збільшити голову: там же можна вибрати чоловіка чи жінку" aria-label="Збільшити голову: там же можна вибрати чоловіка чи жінку"><svg><use href="#i-expand"/></svg></button><p class="tract-tag" id="tractTag" hidden></p></div><p class="tract-sound" id="tractSound"></p></div>
+<div class="stage-head" id="stageHead">
+<div class="readout"><div class="big-note" id="liveNote">—</div>
+<div class="voice-meta"><div class="kicker">Твій голос</div><div id="liveDesc">Час заспівати</div><div class="freq" id="liveFreq">Мікрофон вимкнено</div></div>
+<div class="readout-sep" aria-hidden="true"></div>
+<div class="target-meta"><div class="kicker">Ціль</div><div><b id="targetNote">—</b></div><div class="deviation" id="deviation">Слухай. Потім повтори.</div><span class="micro-tuner" aria-hidden="true"><i id="needle"></i></span></div></div>
+<div class="score"><div class="lbl" id="scoreLabel">Збіг із мелодією</div><div class="pct" id="matchPct">—</div><div class="lives" id="lives" role="img" aria-label="Життя" hidden></div><div class="detail" id="matchDetail">Заспівай фрагмент — рахую по намальованих нотах</div><div class="meter" aria-hidden="true"><span id="level"></span></div></div>
+<p class="invite" id="invite" hidden><b>Натисни «Слухати»</b>, щоб почути мелодію, потім «Співати» — твій голос ляже поверх неї, а влучені ноти засвітяться. Після запису спробу можна переглянути й повторити складне місце.</p></div>
+<div class="lyric-band" id="lyricBand"><div class="lyric-line now" id="lyricNow" aria-live="off"></div><div class="lyric-line next" id="lyricNext" aria-hidden="true"></div></div>
+<div class="stage-rail" id="stageRail"><div class="legend"><span><i class="target"></i>Мелодія</span><span><i class="draft"></i>Непевна мелодія</span><span><i></i>Ти</span><span><i class="hit"></i><span class="glyph">✓</span>влучив</span><span><i class="miss"></i><span class="glyph x">×</span>промах</span><span><i class="dust"></i>твої спроби</span><span id="legendScream" hidden><i class="scream"></i>скрим</span></div><div class="stage-tools"><label class="scale-control"><span>Масштаб</span> <select id="scaleSelect" aria-label="Масштаб висоти нот"><option value="1">Фрагмент</option><option value="2">Детальніше</option><option value="0.5">Ширше</option></select></label><button class="ghost" id="lyricsBtn" aria-pressed="true" title="Показувати слова пісні">Слова</button><button class="ghost" id="tractBtn" aria-pressed="true" title="Показувати голову в розрізі: як співати поточний звук">Голова</button><div class="segmented" aria-label="Вигляд цілі"><button data-view="contour" class="active" aria-pressed="true" title="Плавний рух висоти голосу">Контур</button><button data-view="notes" aria-pressed="false" title="Окремі ноти та позначки влучань">Ноти</button></div><button class="ghost" id="editBtn" title="Змінити ноту, межі або виключити її">✎ Ціль</button></div></div>
+<div class="countdown" id="countdown" hidden><p class="lives-notice" id="livesNotice" hidden><strong id="livesFrom">Ще раз</strong><small>Забагато промахів поспіль · життя відновлено</small></p><b id="countNumber">2</b><span>Приготуйся. Вдихни спокійно.</span></div></main>
+<div class="banner" id="latencyHint" role="status" hidden><span id="latencyHintText"></span><button id="latencyHintCheck">Перевірити</button><button id="latencyHintLater">Не зараз</button></div>
+<div class="transport"><button class="primary" id="singBtn"><svg><use href="#i-mic"/></svg><span id="singLabel">Співати</span></button><button class="secondary" id="newTakeBtn" hidden>Нова спроба</button><button class="secondary" id="listenBtn" aria-label="Слухати пісню" title="Слухати / пауза (пробіл)"><svg><use id="listenIcon" href="#i-play"/></svg><span id="listenLabel">Слухати</span></button><button class="icon-btn" id="stopBtn" disabled aria-label="Зупинити" title="Зупинити (Esc)"><svg><use href="#i-stop"/></svg></button><span class="divider" aria-hidden="true"></span><span class="time"><span id="timeNow">00:00</span> <small>/ <span id="timeEnd">04:49</span></small></span>
+<span class="divider" id="reviewDivider" aria-hidden="true" hidden></span><div class="review" id="reviewBar" hidden><span id="reviewLabel">Спроба 01</span><b id="reviewPct">—</b><button class="icon-btn" id="prevMiss" title="Попередній промах" aria-label="Попередній промах"><svg><use href="#i-skipl"/></svg></button><span class="cnt" id="missCount">0 промахів</span><button class="icon-btn" id="nextMiss" title="Наступний промах" aria-label="Наступний промах"><svg><use href="#i-skipr"/></svg></button><button class="icon-btn" id="closeReview" title="Сховати запис із графіка" aria-label="Сховати запис"><svg><use href="#i-close"/></svg></button></div>
+<div class="extras"><span class="next-level" id="levelContext">Рівень</span><div class="segmented" id="levelSeg" aria-label="Рівень складності" title="Коридор і суворість оцінки"><button data-level="easy" aria-pressed="false">Легко</button><button data-level="normal" class="active" aria-pressed="true">Звично</button><button data-level="strict" aria-pressed="false">Точно</button></div><button class="icon-btn compact" id="vocalBtn" aria-pressed="true" title="Оригінальний вокал: увімкнено (V)"><svg><use href="#i-headphones"/></svg><span id="vocalLabel">Вокал</span></button><button class="icon-btn compact" id="loopBtn" aria-pressed="false" title="Повторювати виділений фрагмент без пауз · клавіша L"><svg><use href="#i-loop"/></svg><span>Повторювати</span></button><select id="speedSelect" aria-label="Швидкість зі збереженням висоти"><option value="1">1×</option><option value="0.8">0.8×</option></select><button class="icon-btn" id="mixBtn" aria-label="Гучність акомпанементу та голосу" title="Мікс · акомпанемент у навушниках, у мікрофоні лише твій голос"><svg><use href="#i-mix"/></svg></button></div></div>
+<div class="strip"><div class="range-actions"><button class="ghost" id="markA" title="Почати фрагмент тут · клавіша A">Від сюди</button><button class="ghost" id="markB" title="Закінчити фрагмент тут · клавіша B">До сюди</button><button class="ghost" id="rangeSettings" title="Ввести точний час початку й кінця фрагмента">Точні межі</button></div><div class="timeline" id="timelineWrap" role="slider" tabindex="0" aria-label="Позиція у пісні; нижня смужка — виділення повтору" aria-valuemin="0" aria-valuemax="289" aria-valuenow="0"><canvas id="timeline" aria-hidden="true"></canvas></div><span class="strip-meta" id="rangeText">Вся пісня</span><button class="ghost sm" id="clearRange" hidden title="Зняти повтор, грати всю пісню">✕ повтор</button><span class="strip-meta" id="qualityCoverage" title="Частка треку з надійною розміткою"></span></div>
+<section class="takes" id="takesPanel" aria-label="Спроби і прогрес" hidden data-open="1" data-tab="takes" data-empty="1"><div class="takes-head"><button id="takesToggle" aria-expanded="true" aria-label="Згорнути панель спроб" title="Згорнути панель"><svg class="chev"><use href="#i-chev"/></svg></button><div class="segmented tabs" role="tablist" aria-label="Спроби і прогрес"><button id="tabTakes" role="tab" aria-selected="true" aria-controls="takesList">Спроби <span id="takesCount">0</span></button><button id="tabProgress" role="tab" aria-selected="false" aria-controls="progressPanel">Прогрес</button></div><button class="ghost" id="repeatMissBtn" hidden>Повторити складну фразу</button><button class="ghost" id="undoPunchBtn" hidden>Скасувати перезапис</button><span class="hint" id="takesHint">Лінія кожної спроби зберігається сама</span></div><div class="takes-list" id="takesList" role="tabpanel" aria-labelledby="tabTakes"></div><div class="progress-panel" id="progressPanel" role="tabpanel" aria-labelledby="tabProgress" hidden></div></section>
+</div>
+<dialog id="settingsDialog" aria-labelledby="settingsDialogTitle"><div class="dialog-body"><div class="dialog-head"><h2 id="settingsDialogTitle">Налаштування</h2><button class="icon-btn" data-close="settingsDialog" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div>
+<div class="field"><label for="micSelect">Мікрофон</label><select class="select" id="micSelect"><option value="">Системний мікрофон</option></select><p>Пристрій зміниться під час наступного підключення. Мікрофон не звучить у колонках. Аудіо та історія тренувань лишаються на твоєму пристрої — нікуди не надсилаються.</p><p class="mic-state" id="micState">Мікрофон вимкнено</p><button class="subtle-btn" id="micToggle">Увімкнути лише мікрофон</button></div>
+<div class="field"><label class="check" for="recordAudio"><input id="recordAudio" type="checkbox"><span>Записувати голос у WAV</span></label><p>Типово вимкнено. Мікрофон працює завжди — без нього немає висоти. Увімкнений запис дає переслухати власний голос і перезаписати місце. WAV живе в пам’яті вкладки: там тримаються 10 останніх (до 100 МіБ), старіші звільняються самі. Лінія й оцінка спроби зберігаються в будь-якому разі.</p></div>
+<div class="field cam-field"><label class="check" for="cameraMode"><input id="cameraMode" type="checkbox"><span>Знімати мене на камеру</span></label><div class="cam-body"><p>Типово вимкнено. Кожна спроба від 30 с стає відео: ти в кружечку поверх нот, твоя лінія, слова й життя, голос — із затримкою мікрофона — поверх мінусу. Відео в Studio, «Мої відео»: до 5 ГБ, найстаріші видаляються самі. Поки камера ввімкнена, «Перезаписати з …» вимкнено.</p><div class="cam-preview" id="camPreviewBox" hidden><video id="camPreview" muted playsinline autoplay aria-label="Камера: як тебе буде видно у відео"></video></div></div><p class="mic-state" id="camState" role="status" hidden></p></div>
+<div class="field"><label class="check" for="livesMode"><input id="livesMode" type="checkbox"><span>Режим життів</span></label><p>Типово вимкнено. Під час співу в куті сцени горять життя. Довгі промахи під нотами забирають їх по одному, не частіше ніж раз на 2,5 с; коротка помилка і тиша там, де нот немає, не коштують нічого. Коли життя скінчаться, спроба зберігається, пісня відмотується на початок фрази (або на 9 с, не раніше початку фрагмента) і після відліку починається нова спроба з повним запасом.</p></div>
+<div class="field"><label for="livesCount">Життів на спробу</label><select class="select" id="livesCount"><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></div>
+<div class="field"><label for="gate">Поріг тиші <output id="gateOut">−48 dBFS</output></label><input id="gate" type="range" min="-70" max="-25" value="-48"><small>Не змінює WAV; лише відсікає тихі точки графіка.</small></div>
+<div class="field"><label for="octave">Вокальна октава</label><select class="select" id="octave"><option value="0">Як у цілі</option><option value="-12">На октаву нижче · мінус без змін</option><option value="12">На октаву вище · мінус без змін</option></select><p>Це перенос тільки вокальної партії, не зміна тональності пісні.</p></div>
+<div class="row"><div class="field"><label for="tolerance">Допуск, центи</label><input id="tolerance" type="number" min="10" max="100" step="5" value="35"></div><div class="field"><label for="latency">Зсув мікрофона, мс</label><input id="latency" type="number" min="-500" max="1000" step="5" value="0"></div></div>
+<div class="field latency-calc"><p>Плюсовий зсув пересуває твій слід раніше. «Розрахувати затримку» порівнює твої записані спроби з мелодією і пропонує зсув; спершу заспівай кілька пісень цілком.</p><div id="latencyResult" role="status" hidden><p id="latencyMain"></p><small id="latencyMeta"></small></div><div class="latency-actions"><button class="primary" id="latencyApply" hidden>Застосувати</button><button class="secondary" id="latencyCalc">Розрахувати затримку</button></div></div>
+<div class="row"><div class="field"><label for="rangeA">Початок повтору, с</label><input id="rangeA" type="number" min="0" step="0.1"></div><div class="field"><label for="rangeB">Кінець, с</label><input id="rangeB" type="number" min="0" step="0.1"></div></div><button class="secondary" id="applyRange">Застосувати фрагмент</button>
+<div class="field"><label for="phraseSelect">Готові фрагменти авторозмітки</label><div class="phrase-nav"><button class="icon-btn sm" id="prevPhrase" title="Попередній ([)" aria-label="Попередній фрагмент"><svg><use href="#i-left"/></svg></button><select class="select" id="phraseSelect" aria-label="Навчальний фрагмент"></select><button class="icon-btn sm" id="nextPhrase" title="Наступний (])" aria-label="Наступний фрагмент"><svg><use href="#i-right"/></svg></button></div><small>Необов’язково. Зручніше виділити повтор мишею під хвилею або клавішами A / B.</small></div><div class="diag" id="diagnostics">AudioWorklet → Worker → Canvas</div><div class="dialog-foot"><button class="subtle-btn" id="exportTarget">Експорт цілі JSON</button><button class="primary" data-close="settingsDialog">Готово</button></div></div></dialog>
+<dialog id="mixDialog" aria-labelledby="mixDialogTitle"><div class="dialog-body"><div class="dialog-head"><h2 id="mixDialogTitle">Мікс</h2><button class="icon-btn" data-close="mixDialog" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div><p>Акомпанемент — у навушниках. У мікрофоні має бути лише твій голос.</p><div class="field"><label for="backGain">Акомпанемент <output id="backGainOut">75%</output></label><input type="range" id="backGain" min="0" max="100" value="75"></div><div class="field"><label for="foreGain" id="foreGainLabel">Оригінальний вокал <output id="foreGainOut">45%</output></label><input type="range" id="foreGain" min="0" max="100" value="45"></div><div class="quality-note" id="stemWarning">У цій збірці — наближене DSP-розділення, не нейромодель. Передній план може містити інструменти; «мінус» може містити голос.</div><div class="dialog-foot"><button class="secondary" id="originalMix">Баланс оригіналу</button><button class="primary" data-close="mixDialog">Готово</button></div></div></dialog>
+<dialog id="qualityDialog" aria-labelledby="qualityDialogTitle"><div class="dialog-body"><div class="dialog-head"><h2 id="qualityDialogTitle">Наскільки точна ціль?</h2><button class="icon-btn" data-close="qualityDialog" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div><div class="quality-note">Автоматична мелодія може містити помилки. Пунктир позначає непевні ноти. Оцінка за неперевіреним фрагментом є попередньою.</div><details><summary>Як підготовлено мелодію</summary><div id="qualityDetails"></div></details><p>Лінія показує автоматично визначену висоту голосу. Сильна гармоніка, гітара чи бек-вокал можуть бути прийняті за мелодію. Пунктир позначає невпевненість автоматичної розмітки. Пропуски не заповнюються вигаданими нотами.</p><p>Слухай фрагмент, перевір доріжку. Кнопка «✎ Ціль» дозволяє змінити ноту, її межі або виключити її. Після цього можна підтвердити тільки цей фрагмент.</p><label class="check"><input id="confirmTarget" type="checkbox"><span>Я перевірив мелодію вибраного фрагмента і дозволяю суворе оцінювання за нею.</span></label><div class="dialog-foot"><button class="subtle-btn" id="revokeVerify">Скасувати підтвердження</button><button class="primary" id="saveVerify">Застосувати</button></div></div></dialog>
+<dialog id="editDialog" aria-labelledby="editDialogTitle"><div class="dialog-body"><div class="dialog-head"><h2 id="editDialogTitle">Поправити ціль</h2><button class="icon-btn" data-close="editDialog" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div><div class="field"><label for="editNoteSelect">Нота у вибраному фрагменті</label><select class="select" id="editNoteSelect"></select></div><div class="note-controls"><button data-delta="-12">−12</button><button data-delta="-1">−1</button><output id="editNoteName">A4</output><button data-delta="1">+1</button><button data-delta="12">+12</button></div><div class="row"><div class="field"><label for="editStart">Початок, с</label><input id="editStart" type="number" step="0.02" min="0"></div><div class="field"><label for="editEnd">Кінець, с</label><input id="editEnd" type="number" step="0.02" min="0"></div></div><label class="check"><input id="editIgnore" type="checkbox"><span>Виключити цю ноту з порівняння</span></label><p>Правки зберігаються локально. Експорт JSON зберігає їх окремим файлом. Редагування скасовує попереднє підтвердження цілі.</p><div class="dialog-foot"><button class="subtle-btn" id="resetEdits">Скинути правки</button><button class="primary" id="applyEdit">Зберегти ноту</button></div></div></dialog>
+<dialog id="helpDialog" aria-labelledby="helpDialogTitle"><div class="dialog-body"><div class="dialog-head"><h2 id="helpDialogTitle">Слухай. Співай. Повторюй.</h2><button class="icon-btn" data-close="helpDialog" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div>
+<p>Обери фрагмент і натисни <b>«Слухати»</b>. Лавандові смуги — автоматична ціль, пунктирні — сумнівні. <b>«Співати»</b> вмикає мікрофон, дає 2 секунди на підготовку й записує спробу. Ноти наближаються справа; світний слід — твій голос. Акомпанемент — у навушниках, у мікрофоні має бути лише голос.</p>
+<h3>Рівні</h3><p><b>Легко</b> — коридор ±80 ¢, нота зараховується, якщо влучив хоча б третину її тривалості, голос може стояти поруч у часі до 120 мс, а правильна нота зараховується в будь-якій октаві. <b>Звично</b> — ±50 ¢ у будь-якій октаві, половина ноти, 60 мс. <b>Точно</b> — ±35 ¢ у будь-якій октаві, дві третини ноти, 50 мс. Свій коридор можна ввести в налаштуваннях.</p>
+<h3>Збіг з ціллю</h3><p>Рахується наживо по всіх намальованих нотах, навіть сумнівних. Пісня ділиться на кадри по 20 мс. Кадр без цілі не рахується взагалі. Кадр із ціллю — влучання, якщо твоя впевнена нота в межах коридору рівня. Тиша або шум під ціллю — промах. Відсоток = влучання ÷ кадри з ціллю. Влучені ноти світяться м’ятним із ✓, промахи тьмяніють червоним із ×.</p>
+<h3>Позначки на графіку</h3><p>Лавандова смуга — мелодія-ціль, пунктирна — непевна ділянка авторозмітки. Світна лінія — твій голос. У вигляді «Ноти» влучена нота стає суцільною м’ятною смугою з <b>✓</b> і назвою ноти, промах — штрихованою червонуватою з <b>×</b>. У вигляді «Контур» те саме показують кружечки під нотами. Смуга зі штрихами й підписом <b>«скрим»</b> — крик без висоти: нот там немає, ділянка не рахується ні у збігу, ні в життях, а твоя лінія на ній видна.</p>
+<h3>Повтор фрагмента</h3><p>За замовчуванням грає вся пісня. Щоб повторювати шматок, протягни мишею по нижній смужці під хвилею (або Shift + тягни по хвилі), або натисни <b>A</b> і <b>B</b> під час прослуховування. Ручки країв можна тягнути. «Повтор» (L) крутить фрагмент без пауз; під час співу кожен прохід — окрема спроба з коротким відліком. ✕ біля напису повтору повертає всю пісню.</p>
+<h3>Перемотування</h3><p>Тягни по хвилі або по графіку, крути колесо, натискай ← → (Shift — 5 с) — і під час відтворення теж: музика підхоплюється з нового місця. Під час співу перемотування завершує поточну ділянку. Повернення всередину запису перезаписує ту саму спробу; перехід за її межі створює нову.</p>
+<h3>Перегляд спроби</h3><p>Після запису слід не зникає: тягни графік, стрибай між промахами кнопками ‹ › у панелі спроби або клавішами , і . Кнопка ▶ у списку спроб відтворює спробу синхронно зі слідом — з твоїм голосом, якщо запис голосу був увімкнений, інакше з самим мінусом. Кожна спроба зберігає повний слід нот і помилок.</p>
+<h3>Прогрес</h3><p>Кожна завершена спроба сама лягає в історію на цьому комп’ютері: лінія голосу, оцінка, розбивка по фразах. Натискати для цього нічого не треба: коли знову відкриєш пісню, 20 останніх спроб з їхніми лініями вже будуть у списку. Вкладка «Прогрес» унизу показує рекорд, середнє за останні п’ять спроб, найкраще за добу, серію днів, тренд і слабкі фрази; клік по фразі ставить на неї повтор. Кнопка «Рекорд» у смузі під графіком малює бліду лінію твоєї найкращої спроби цього фрагмента під твоїм слідом.</p>
+<p>Оцінки порівнюються тільки в межах однієї лінійки: та сама пісня, та сама карта нот, той самий рівень, той самий вигляд і та сама швидкість. Правка ноти відкриває нову лінійку, підтвердження фрагмента на слух — ні. Рекорд пісні потребує повного проходу (95 % кадрів із ціллю), рекорд фрази — 80 % її кадрів. Історія не виходить за межі цього браузера; в ній немає аудіо, лише лінії голосу й числа. Експорт у файл, імпорт і очищення — у підвалі вкладки «Прогрес».</p>
+<h3>Перезапис місця</h3><p>Поки спроба на екрані, перемотай усередину неї — кнопка «Співати» стає «Перезаписати з …». Вона перезаписує ту саму спробу від цього місця: старе аудіо до точки лишається, далі йде новий запис, а хвіст старого запису після нього — теж. Так само працює перемотування назад під час співу. Потрібна та сама швидкість, що й у спроби. «Нова спроба» записує окремий дубль. «Скасувати перезапис» повертає одну попередню версію.</p>
+<h3>Режим життів</h3><p>Вмикається в налаштуваннях. Під час співу в куті сцени горять життя (типово 10). Життя зникає, коли за останні 4 с ти промахнувся хоча б 1,5 с нот і промахи — це щонайменше 60 % нот там; наступне — не раніше ніж за 2,5 с. Одна коротка помилка й тиша між фразами життів не коштують. Коли життя скінчаться, поточна спроба зберігається як звичайна, пісня відмотується на початок фрази, з якої ти збився (або на 9 с назад, але не раніше початку виділеного фрагмента), життя відновлюються, і після відліку починається нова спроба.</p>
+<h3>Оригінальний вокал</h3><p>Кнопка «Вокал» (V) вимикає оригінальний вокал: грає тільки мінус і ти чуєш лише себе. Діє і під час прослуховування, і під час співу; гучність вокалу для увімкненого стану — у міксі.</p>
+<h3>Слова</h3><p>Слова пісні розпізнані автоматично (Soniox): можливі помилки у словах, час подано по кожному слову. Поточний рядок — угорі, а кожне слово сидить над самою мелодією в момент звучання; якщо слова тісно, вони складаються сходинками вгору. Кнопка «Слова» ховає їх.</p>
+<h3>Мелодія-ціль</h3><p>Вокал відділено локально нейромережею Demucs (htdemucs_ft) з оригінального запису; висоту знято CREPE і перевірено pYIN. Це все ще автоматична чернетка без перевірки на слух: сумнівні ділянки пунктирні, октавні помилки можливі, крик і хрип розпізнаються гірше за чистий спів.</p>
+<h3>Суворе оцінювання</h3><p>«У коридорі» і «покриття» в картці спроби рахуються тільки для підтвердженого фрагмента з надійними нотами. Підтверди фразу через мітку «Чернетка мелодії» у шапці.</p>
+<p><b>«Повтор»</b> запускає фрагмент знову; кожен прохід — окрема спроба. У вкладці тримається до 20 слідів, старіші прибираються самі. З увімкненим записом голосу в пам’яті тримаються 10 останніх WAV (до 100 МіБ): старіші голоси звільняються самі, а їхні спроби лишаються з лініями. Видалена з вкладки спроба лишається в історії. Швидкість <b>0.8×</b> використовує заздалегідь уповільнені доріжки без зниження нот.</p>
+<p>Для мікрофона відкривай пісню з бібліотеки Luma Studio. Подвійний клік по HTML відкриває file://, де запис не працює. Альтернатива: локальний сервер:</p><pre class="help-code">python3 -m http.server 8000 --bind 127.0.0.1
+http://localhost:8000/</pre><p>Нову пісню готує Luma Studio (див. README проєкту): Demucs, CREPE і pYIN працюють локально. Кнопка «Інша пісня» імпортує тільки готові пакети, не сирий MP3.</p>
+<p><b>Клавіші:</b> пробіл — слухати / пауза; R — співати / зупинка; Esc — зупинка; A / B — «Від сюди» / «До сюди»; L — повтор; V — голос / мінус; ← → — перемотування на 1 с (Shift — 5 с); , і . — попередній / наступний промах; [ і ] — готові фрагменти авторозмітки.</p>
+<p>WAV потрібен, щоб переслухати себе, і живе тільки в пам’яті вкладки; лінія й оцінка спроби зберігаються без нього. Спробу можна завантажити файлом кнопкою ↓ на її картці. Нічого не завантажується в інтернет. Згорнута вкладка може призупинити аудіо — поточна спроба тоді завершується.</p><div class="dialog-foot"><span></span><button class="primary" data-close="helpDialog">Почнемо</button></div></div></dialog>
+<canvas id="xrView" aria-hidden="true"></canvas><input type="file" id="importFile" accept=".json,.luma" hidden><input type="file" id="historyFile" accept=".json" hidden><div class="toast" id="toast" role="status" aria-live="polite"></div><span class="sr-only" id="srStatus" aria-live="polite"></span><noscript><p>Увімкни JavaScript для роботи тренажера.</p></noscript>
